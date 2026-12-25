@@ -1,12 +1,12 @@
 // Settings for the owner's own things (vault.js): a picture for his half of the mat, a picture for his card sleeves and a
 // 3D figure. A picture is framed here (drag to move it, slide to zoom) and saved twice: in full for his own screen, and
 // smaller for opponents if he lets them see it. Shown only to the owner account.
-import { h, toast, openSheet } from "./util.js?v=20261225123745";
-import { Vault, onVault, vaultPut, vaultDrop, vaultMeta, vaultShow, shownNow, shownBlob, isOwner, vaultBlob, ShownArt, artShow, botSleeveReady, botSleeveBlob } from "./vault.js?v=20261225123745";
-import { matLines, sleeveFrame, veilPaint, MAT_ASPECT, FIG_FINISH, FIG_MOVES, figureViewer } from "./arena3d.js?v=20261225123745";
-import { pvFocus, pvHover, pvUnhover } from "./preview.js?v=20261225123745";
-import { setMeta, Data } from "./fb.js?v=20261225123745";
-import { CARDS, OwnArt, baseId } from "./cards.js?v=20261225123745";
+import { h, toast, openSheet } from "./util.js?v=20261225140657";
+import { Vault, onVault, vaultPut, vaultDrop, vaultMeta, vaultShow, shownNow, shownBlob, isOwner, vaultBlob, ShownArt, artShow, botSleeveReady, botSleeveBlob } from "./vault.js?v=20261225140657";
+import { matLines, sleeveFrame, veilPaint, MAT_ASPECT, FIG_FINISH, FIG_MOVES, figureViewer } from "./arena3d.js?v=20261225140657";
+import { pvFocus, pvHover, pvUnhover } from "./preview.js?v=20261225140657";
+import { setMeta, Data } from "./fb.js?v=20261225140657";
+import { CARDS, OwnArt, baseId } from "./cards.js?v=20261225140657";
 
 const MAT_A = MAT_ASPECT, SLEEVE_A = 1.5 / 2.04, STAND_A = 0.7; // a player's playmat on their side of the table (arena3d.js); a card
 const KIND = {
@@ -83,6 +83,7 @@ function thumb(kind) {
   return c;
 }
 const filePick = (accept, fn) => { const i = h("input", { type: "file", accept, hidden: true, onchange: async () => { const f = i.files && i.files[0]; i.value = ""; if (f) await fn(f); } }); return i; };
+const videoInfo = (f) => new Promise((res) => { const v = document.createElement("video"), u = URL.createObjectURL(f), end = (r) => { URL.revokeObjectURL(u); res(r); }; v.muted = true; v.preload = "metadata"; v.onloadedmetadata = () => end(v.videoWidth ? { w: v.videoWidth, h: v.videoHeight } : null); v.onerror = () => end(null); v.src = u; });
 const isGlb = async (f) => { const b = new Uint8Array(await f.slice(0, 4).arrayBuffer()); return b[0] === 0x67 && b[1] === 0x6c && b[2] === 0x54 && b[3] === 0x46; }; // "glTF"
 // whether a .glb is painted (a texture, colours on its points, or materials of more than one colour): its own colours are
 // then the figure's finish when it is uploaded; an unpainted print model starts as porcelain
@@ -157,6 +158,14 @@ function rows() {
           has && shown ? h("button", { class: "btn sm", onclick: () => vaultShow(kind, null).then(() => toast("ซ่อนจากคู่แข่งแล้ว")).catch(() => toast("ทำไม่สำเร็จ", "bad")) }, "ซ่อนจากคู่แข่ง") : null,
           has ? h("button", { class: "btn sm danger", onclick: () => vaultDrop(kind).then(() => toast("ลบแล้ว")).catch(() => toast("ลบไม่สำเร็จ", "bad")) }, "ลบ") : null))));
   }
+  // the moving picture on his play page: a finished video, stored as it is
+  { const has = Vault.has("home"), it = Vault.m && Vault.m.home;
+    const pick = filePick("video/mp4,video/webm", async (f) => { const m = await videoInfo(f); if (!m) return toast("เปิดวิดีโอนี้ไม่ได้ ใช้ MP4 (H.264)", "bad"); if (f.size > 6 * 1024 * 1024) return toast("ไฟล์ใหญ่เกิน 6 MB", "bad");
+      toast("กำลังบันทึก…"); try { await vaultPut("home", f, { name: f.name.slice(0, 60), w: m.w, h: m.h }); toast(Math.abs(m.w / m.h - 1240 / 1464) > 0.02 ? `บันทึกแล้ว ภาพ ${m.w}×${m.h} ไม่ตรงสัดส่วน 1240×1464 ขอบจะถูกตัด` : "บันทึกแล้ว ดูได้ที่หน้าสนาม"); } catch (er) { toast("บันทึกไม่สำเร็จ: " + (er.message || er), "bad"); } });
+    out.push(h("div", { class: "vitem" }, h("div", { class: "vthumb empty sleeve" }, has ? "มีภาพแล้ว" : "ยังไม่มีภาพ"),
+      h("div", { class: "stack", style: "gap:6px;min-width:0" }, h("b", null, "ภาพเคลื่อนไหวหน้าสนาม"), h("span", { class: "tiny muted" }, has ? `${it.w}×${it.h} · ${(it.size / 1048576).toFixed(1)} MB · เห็นแค่บัญชีของมาสเตอร์` : "MP4 ไม่มีเสียง 1240×1464 ไม่เกิน 6 MB"),
+        h("div", { class: "row wrap" }, pick, h("button", { class: "btn sm gold", onclick: () => pick.click() }, has ? "เปลี่ยนวิดีโอ" : "เลือกวิดีโอ"),
+          has ? h("button", { class: "btn sm danger", onclick: () => vaultDrop("home").then(() => toast("ลบแล้ว")).catch(() => toast("ลบไม่สำเร็จ", "bad")) }, "ลบ") : null)))); }
   // the official Battle of Talingchan sleeve for every member (unlocked by playing, achieve.js): only the shared copy
   { const has = botSleeveReady(), pick = filePick("image/*", async (f) => { try { editor("sleeveBot", await loadImage(f)); } catch { toast("เปิดรูปนี้ไม่ได้", "bad"); } });
     const tc = h("canvas", { class: "vthumb sleeve", width: 66, height: Math.round(66 / SLEEVE_A) });

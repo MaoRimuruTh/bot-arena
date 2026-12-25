@@ -1,23 +1,23 @@
-import { h, clone, toast, openSheet, confirmBox, busy, lsGet, lsSet, lsDel, newId, sleep, holo } from "../util.js?v=20261225123745";
-import { fxText, kwGloss } from "../fxtext.js?v=20261225123745";
-import { card, deckToList, validateDeck, deckAce, deckStats, artImg, cardLine, TYPE_TH, SUB_TH, COLORS, colorOf, skinsFor, setGameSkins } from "../cards.js?v=20261225123745";
-import { E, legalMoves, PHASE_TH, ZONE_TH, RuleError, scriptOf, uniqDeckActs } from "../engine.js?v=20261225123745";
-import { H, Ciel, cielPick, cielResolve, cielCoach, aiErr } from "../ai.js?v=20261225123745";
-import { Arena, animSetting, gfxSetting } from "../arena3d.js?v=20261225123745";
-import { myFigure, myMat, myScene, mySleeve, mySigil, newlyEarned, rewardName, earned, ACH, deckLocked, boxGoalsFor, myWinFx } from "../achieve.js?v=20261225123745";
-import { themeCounts, officialStarters } from "../boxdecks.js?v=20261225123745";
-import { ladder, ladderReset, tierOf, tierBadge, tierFor, ladderDelta } from "../ladder.js?v=20261225123745";
-import { notify } from "../notify.js?v=20261225123745";
-import { dayOf, dayQuests, stars, questsDoneBy, doneToday, canSwap, swapQuest } from "../quests.js?v=20261225123745";
-import { tourNow, tourPanel, newTour } from "../tour.js?v=20261225123745";
-import { puzzleState, solveTurn } from "../puzzles.js?v=20261225123745";
-import { autoEffect, resolveEffect, reactTiming, activations } from "../effects.js?v=20261225123745";
-import { Music, MUSIC_STYLES } from "../music.js?v=20261225123745";
-import { Sfx } from "../sfx.js?v=20261225123745";
-import { Data, Me, F, db, gameRef, newGameId, watchLobby, watchPlaying, saveMatch, myName, myAvatar, shareReplayDoc, loadSharedReplay } from "../fb.js?v=20261225123745";
-import { Views, cardBtn, showCard, avatarEl } from "../ui.js?v=20261225123745";
-import { readAura, traits } from "../auras.js?v=20261225123745";
-import { openAsk, openReport, addAskContext, isOwner } from "./ask.js?v=20261225123745";
+import { h, clone, toast, openSheet, confirmBox, busy, lsGet, lsSet, lsDel, newId, sleep, holo } from "../util.js?v=20261225140657";
+import { fxText, kwGloss } from "../fxtext.js?v=20261225140657";
+import { card, deckToList, validateDeck, deckAce, deckStats, artImg, cardLine, TYPE_TH, SUB_TH, COLORS, colorOf, skinsFor, setGameSkins } from "../cards.js?v=20261225140657";
+import { E, legalMoves, PHASE_TH, ZONE_TH, RuleError, scriptOf, uniqDeckActs } from "../engine.js?v=20261225140657";
+import { H, Ciel, cielPick, cielResolve, cielCoach, aiErr } from "../ai.js?v=20261225140657";
+import { Arena, animSetting, gfxSetting } from "../arena3d.js?v=20261225140657";
+import { myFigure, myMat, myScene, mySleeve, mySigil, newlyEarned, rewardName, earned, ACH, deckLocked, boxGoalsFor, myWinFx } from "../achieve.js?v=20261225140657";
+import { themeCounts, officialStarters } from "../boxdecks.js?v=20261225140657";
+import { ladder, ladderReset, tierOf, tierBadge, tierFor, ladderDelta } from "../ladder.js?v=20261225140657";
+import { notify } from "../notify.js?v=20261225140657";
+import { dayOf, dayQuests, stars, questsDoneBy, doneToday, canSwap, swapQuest } from "../quests.js?v=20261225140657";
+import { tourNow, tourPanel, newTour } from "../tour.js?v=20261225140657";
+import { puzzleState, solveTurn } from "../puzzles.js?v=20261225140657";
+import { autoEffect, resolveEffect, reactTiming, activations } from "../effects.js?v=20261225140657";
+import { Music, MUSIC_STYLES } from "../music.js?v=20261225140657";
+import { Sfx } from "../sfx.js?v=20261225140657";
+import { Data, Me, F, db, gameRef, newGameId, watchLobby, watchPlaying, saveMatch, myName, myAvatar, shareReplayDoc, loadSharedReplay } from "../fb.js?v=20261225140657";
+import { Views, cardBtn, showCard, avatarEl } from "../ui.js?v=20261225140657";
+import { readAura, traits } from "../auras.js?v=20261225140657";
+import { openAsk, openReport, addAskContext, isOwner } from "./ask.js?v=20261225140657";
 // a readable snapshot of the game for questions asked to Ciel from inside the app
 addAskContext(() => { if (!G || !G.s || !location.hash.startsWith("#play")) return null; const s = G.s, V = G.V; const me = s.P[V], op = s.P[1 - V];
   const av = (P) => P.av.map((x) => `${E.name(s, x)} P${E.power(s, x)}${x.a ? "" : " (นอน)"}`).join(", ") || "-";
@@ -26,14 +26,14 @@ addAskContext(() => { if (!G || !G.s || !location.hash.startsWith("#play")) retu
     `สนามเรา: ${av(me)}`, `สนามคู่แข่ง: ${av(op)}`, `Deck เรา ${me.deck.length} · นรกเรา ${me.hell.length} · มือคู่แข่ง ${op.hand.length} ใบ`, "ล่าสุด: " + s.log.slice(-8).map((l) => l.m).join(" / "),
     ...(s.id ? [`รีเพลย์ในเครื่องนี้: ${s.id}-${V}`] : []), "บันทึก 40 บรรทัดล่าสุด:\n" + s.log.slice(-40).map((l) => "· " + l.m).join("\n"), // so a report can be traced back to its game
     ...(() => { const u = Object.entries(lsGet(UNREAD, {})); return u.length ? ["ความสามารถที่ระบบยังทำให้ไม่ได้: " + u.slice(0, 12).map(([k, v]) => `${k} ×${v.times}`).join(", ")] : []; })()].join("\n") }; });
-import { allDecks, deckById } from "./decks.js?v=20261225123745";
-import { customMat, customSleeve, customFig, customStand, setOnReady, onVault, syncShownArt } from "../vault.js?v=20261225123745";
-import { openGlossSheet } from "../glossary.js?v=20261225123745";
-import { weekRule, weeklyPanel, weeklyWinNote, isoWeek, ruleChip, hudLine, eventPicker, eventOpt, seriesNext, seriesChip, seriesText, seriesAfter, seriesWinner } from "../weekly.js?v=20261225123745";
-import { openCoach } from "../coach.js?v=20261225123745";
-import { mullHint } from "../matchups.js?v=20261225123745";
-import { logged, check as checkMoves, idleReason, pickMap } from "../movelog.js?v=20261225123745";
-import { openSandbox, openFishRuns } from "../sandbox.js?v=20261225123745";
+import { allDecks, deckById } from "./decks.js?v=20261225140657";
+import { customMat, customSleeve, customFig, customStand, setOnReady, onVault, syncShownArt, homeVideo, playHome } from "../vault.js?v=20261225140657";
+import { openGlossSheet } from "../glossary.js?v=20261225140657";
+import { weekRule, weeklyPanel, weeklyWinNote, isoWeek, ruleChip, hudLine, eventPicker, eventOpt, seriesNext, seriesChip, seriesText, seriesAfter, seriesWinner } from "../weekly.js?v=20261225140657";
+import { openCoach } from "../coach.js?v=20261225140657";
+import { mullHint } from "../matchups.js?v=20261225140657";
+import { logged, check as checkMoves, idleReason, pickMap } from "../movelog.js?v=20261225140657";
+import { openSandbox, openFishRuns } from "../sandbox.js?v=20261225140657";
 // the players' own mat picture, card sleeve and figure (vault.js): the table asks for them, and redraws when one loads or changes
 Arena.setCustom({ mat: customMat, sleeve: customSleeve, fig: customFig, stand: customStand, skins: (s) => { setGameSkins(s && s.P, Me.uid); syncShownArt(s && s.P); } }); setOnReady((o) => Arena.customReady(o)); onVault(() => Arena.refreshCustom());
 { let sig = ""; Data.listeners.add(() => { const sh = Data.meta && Data.meta.show, now = sh ? Object.entries(sh).map(([k, x]) => k + ":" + (x && x.v) + ":" + (x && x.finish)).join() : ""; if (now !== sig) { sig = now; Arena.refreshCustom(); } }); }
@@ -83,8 +83,9 @@ Views.play = {
     const bar = h("div", { class: "startbar", hidden: true });
     const draw = () => {
       const d = deckById(Setup.deck); const ace = d && deckAce(d);
-      preview.replaceChildren(d ? h("section", { class: "hero", style: "min-height:200px" }, ace ? artImg(ace, "", "") : null, h("div", { class: "wash" }), h("div", { class: "in" }, h("span", { class: "eyebrow" }, "เด็คของคุณ"), h("h2", { style: "margin:0" }, d.name), h("div", { class: "small muted" }, ace ? "เอซ: " + ace.n : ""), goalLine(d), h("div", { class: "row" }, h("a", { class: "btn sm", href: "#decks/view/" + d.id }, "ดูเด็ค")))) : h("div", { class: "empty" }, "ยังไม่มีเด็คที่ถูกกติกา ไปที่หน้าเด็คเพื่อจัด หรือคัดลอก Starter Deck"),
-        mineDecks.length ? deckShelf(mineDecks, "deck", draw) : null);
+      const hv = homeVideo(); // the owner's own moving picture, cut into five upright panels, with the deck written over its foot
+      preview.replaceChildren(d && hv ? h("section", { class: "ownhero" }, h("div", { class: "slits" }, hv, ...[0, 1, 2, 3, 4].map(() => h("i")), h("div", { class: "in" }, h("span", { class: "eyebrow" }, "เด็คของคุณ"), h("h2", null, d.name), h("a", { class: "btn sm", href: "#decks/view/" + d.id }, "ดูเด็ค")))) : d ? h("section", { class: "hero", style: "min-height:200px" }, ace ? artImg(ace, "", "") : null, h("div", { class: "wash" }), h("div", { class: "in" }, h("span", { class: "eyebrow" }, "เด็คของคุณ"), h("h2", { style: "margin:0" }, d.name), h("div", { class: "small muted" }, ace ? "เอซ: " + ace.n : ""), goalLine(d), h("div", { class: "row" }, h("a", { class: "btn sm", href: "#decks/view/" + d.id }, "ดูเด็ค")))) : h("div", { class: "empty" }, "ยังไม่มีเด็คที่ถูกกติกา ไปที่หน้าเด็คเพื่อจัด หรือคัดลอก Starter Deck"),
+        mineDecks.length ? deckShelf(mineDecks, "deck", draw) : null); if (hv) playHome();
       if (lobbyUnsub) { lobbyUnsub(); lobbyUnsub = null; }
       const modeBtn = (k, t, s) => h("button", { class: "mode", "aria-pressed": Setup.mode === k ? "true" : "false", onclick: () => { Setup.mode = k; save(); draw(); } }, h("b", null, t), h("span", null, s));
       const body = h("div", { class: "stack" }); let go = null;
@@ -179,7 +180,8 @@ Views.play = {
       saved && saved.s && saved.s.phase !== "over" ? h("button", { class: "btn ciel", onclick: () => resume(saved) }, `เล่นต่อ: ${saved.s.P[saved.V || 0].deckName} · เทิร์น ${saved.s.turn}`) : null),
       welcomeCard(() => this.render(root, [])), h("div", { class: "setup" }, h("div", { class: "stack" }, preview, h("div", { class: "questwrap" }, questPanel())), right), bar);
     draw();
-    this._unsubLobby = () => lobbyUnsub && lobbyUnsub();
+    let hadHome = !!homeVideo(); const offVault = onVault(() => { const now = homeVideo(); if (preview.isConnected && (!!now !== hadHome || (now && !now.isConnected))) { hadHome = !!now; draw(); } }); // his picture arrives, changes or goes
+    this._unsubLobby = () => { offVault(); if (lobbyUnsub) lobbyUnsub(); };
   },
 
   mountGame(root) {
@@ -249,7 +251,7 @@ function questPanel() {
 }
 // ---------- start / resume ----------
 const pickOpp = () => { const o = Setup.opp !== "random" && deckById(Setup.opp); if (o && !deckLocked(o)) return o; const st = allDecks().filter((d) => d.starter && !d.box); return st[Math.floor(Math.random() * st.length)]; };
-import { dupNames, ruleDeck, singlePanel, botSingle, NODUP_NEED } from "../weekly.js?v=20261225123745";
+import { dupNames, ruleDeck, singlePanel, botSingle, NODUP_NEED } from "../weekly.js?v=20261225140657";
 const pack = (d) => ({ ...deckToList(d), name: d.name, id: d.id });
 // ไต่ด่าน: the official Starter Decks one after another, the bot growing stronger; a step is passed by a win recorded with its number
 function gauntletSteps() { const lv = (k, n) => (k < 2 ? "easy" : k < Math.ceil(n * 0.6) ? "basic" : "hard"); const list = officialStarters().filter((d) => validateDeck(d).ok);
@@ -939,7 +941,7 @@ function celebrate(list) {
 // ---------- puzzles (see puzzles.js): win before the turn passes; take-backs and hints as often as wanted ----------
 const PZ_DONE = "bot.pz";
 let puzzleList = null;
-const loadPuzzles = () => (puzzleList = puzzleList || import("../puzzles-data.js?v=20261225123745").then((m) => m.PUZZLES));
+const loadPuzzles = () => (puzzleList = puzzleList || import("../puzzles-data.js?v=20261225140657").then((m) => m.PUZZLES));
 function startPuzzle(pz, k) {
   let s; try { s = puzzleState(pz); } catch (e) { return toast("เปิดโจทย์ไม่ได้: " + e.message, "bad"); }
   const V = pz.p; Object.assign(s.P[V], { uid: Me.uid, name: myName(), ava: myAvatar(), av3: myFigure(), sig: mySigil(), mat: myMat(), sleeve: mySleeve(), bot: false }); Object.assign(s.P[1 - V], { uid: null, name: "คู่แข่งในโจทย์", ava: "", av3: myFigure() ? "chang" : "", mat: botMat(), bot: true });

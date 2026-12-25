@@ -5,8 +5,8 @@
 // The figure can be shown too, as a lighter copy (fewer polygons: fine on the table, poor for printing). Shown copies are
 // stored scrambled, so browsing the database shows no picture or model file; that keeps out casual copying, not a determined
 // expert, since whatever a browser draws has to reach it.
-import { db, F, Me, Data, setMeta } from "./fb.js?v=20261225123745";
-import { OwnArt, CARDS, baseId, lifeArtMap } from "./cards.js?v=20261225123745";
+import { db, F, Me, Data, setMeta } from "./fb.js?v=20261225140657";
+import { OwnArt, CARDS, baseId, lifeArtMap } from "./cards.js?v=20261225140657";
 
 const CHUNK = 700 * 1024, MAX = 6 * 1024 * 1024;
 const ref = (id) => F.doc(db, "users", Me.uid, "private", id);
@@ -104,7 +104,7 @@ export async function vaultDrop(kind) {
   const old = Vault.m && Vault.m[kind];
   await F.setDoc(ref("vault"), { [kind]: F.deleteField() }, { merge: true });
   if (old) for (let k = 0; k < (old.parts || 0); k++) F.deleteDoc(partRef(kind, k)).catch(() => {});
-  if (kind !== "fig" && !kind.startsWith("art_")) await vaultShow(kind, null);
+  if (kind !== "fig" && kind !== "home" && !kind.startsWith("art_")) await vaultShow(kind, null);
   if (kind.startsWith("art_") && old && old.p) await artShow(old.p, false).catch(() => {});
 }
 // a symmetric scramble (xorshift keystream from the version): applying it twice gives the bytes back
@@ -164,6 +164,20 @@ export function customStand(P) {
   if (!stands.has(key)) stands.set(key, { key, h: 1.3, stand: true, finish: "", bmp: get().then((b) => (b ? createImageBitmap(b) : null)).catch(() => null) });
   return stands.get(key);
 }
+// the moving picture on his own play page: one muted, looping video element, kept while the page redraws itself around it
+let homeV = null;
+export function homeVideo() {
+  if (!Vault.has("home")) return null;
+  const v = Vault.m.home.v; if (homeV && homeV.v === v) return homeV.el;
+  if (homeV && homeV.url) URL.revokeObjectURL(homeV.url);
+  const el = document.createElement("video"); el.muted = true; el.loop = true; el.playsInline = true; el.setAttribute("muted", ""); el.setAttribute("playsinline", ""); el.preload = "auto"; el.setAttribute("aria-hidden", "true"); el.tabIndex = -1;
+  const me = homeV = { v, el, url: "" };
+  vaultBlob("home").then((b) => { if (!b || homeV !== me) return; me.url = URL.createObjectURL(b); el.src = me.url; playHome(); }).catch((e) => { console.warn("home video", e); if (homeV === me) homeV = null; });
+  return el;
+}
+// (with reduced motion asked for, the first frame stays still)
+export function playHome() { const el = homeV && homeV.el; if (el && el.src && el.isConnected && !matchMedia("(prefers-reduced-motion: reduce)").matches) el.play().catch(() => {}); }
+
 // the figure: the full model on the owner's screen, the lighter copy he shows on anyone else's
 // (and on his own phone or on low quality too, when he shows one: the full file can be 10x the triangles of a built-in)
 const figs = new Map();
