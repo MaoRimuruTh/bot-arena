@@ -1,7 +1,7 @@
 // Sound effects synthesized with Web Audio — no audio files to download or license.
 // Everything goes through one chain: effects bus (with a glue compressor and a small room) and the
 // music bus (which dips under big hits) meet in a limiter, so stacked sounds never clip.
-import { lsGet, lsSet } from "./util.js?v=20261225115220";
+import { lsGet, lsSet } from "./util.js?v=20261225123745";
 
 let ctx = null, master = null, out = null, duckG = null, noiseBuf = null, room = null; // master is the effects bus
 let pv = 1, gk = 1; // this sound's small random pitch (so repeats don't sound like a machine) and its level trim
@@ -113,7 +113,7 @@ const SOUNDS = {
   rps(t) { [0, 0.28, 0.56].forEach((d, k) => { tone(k === 2 ? N(81) : N(74), t + d, 0.16, { type: "triangle", vol: 0.12 }); noise(t + d, 0.05, { vol: 0.1, from: 1500, to: 600 }); }); },
 };
 // level trims, measured offline (AUDIO.md): key moments near -19 LUFS momentary, small ones lower, the UI tick near -40
-const TRIM = { ui: 6, click: 4, fly: 3, draw: 3.5, destroy: 2.5, declare: 1.8, clink: 1.6, dice: 1.3, land: 0.6, crit: 0.7, battle: 0.6, lose: 0.7 };
+const TRIM = { ui: 6, click: 4, fly: 3, draw: 3.5, destroy: 1.5, declare: 1.8, clink: 1.6, dice: 1.3, land: 0.6, crit: 0.7, battle: 0.6, lose: 0.7 };
 const DUCK = { summon: 0.6, clash: 0.5, life: 0.45, crit: 0.4, destroy: 0.65, win: 0.5, lose: 0.5, battle: 0.7 };
 const recent = new Map(); // name -> when its last copies started (ctx time)
 export const Sfx = {

@@ -1,8 +1,8 @@
 // Game engine — official Rule Book 3.2; card text effects are resolved by players or Ciel through ops.
-import { card, kwHas, kwWhere, SUB_TH, CARDS, baseId, nameText, syText, allSy, hasFieldAlias, normName, nameHas, colorIs } from "./cards.js?v=20261225115220";
-import { readAura, traits, modPowerFor } from "./auras.js?v=20261225115220";
-import { SCRIPTS } from "./scripts.js?v=20261225115220";
-import { newId, clone } from "./util.js?v=20261225115220";
+import { card, kwHas, kwWhere, SUB_TH, CARDS, baseId, nameText, syText, allSy, hasFieldAlias, normName, nameHas, colorIs } from "./cards.js?v=20261225123745";
+import { readAura, traits, modPowerFor } from "./auras.js?v=20261225123745";
+import { SCRIPTS } from "./scripts.js?v=20261225123745";
+import { newId, clone } from "./util.js?v=20261225123745";
 // Symbol names some card texts use for a Symbol the cards print under another name ({symbol มนุษย์} on เยี่ยวรดศาล
 // means the คน Avatars; the KD04 reprint of "GHD โคลค" says เครื่องจักร for หุ่นยนต์)
 const SY_ALIAS = { "มนุษย์": "คน", "เครื่องจักร": "หุ่นยนต์" };
@@ -609,7 +609,7 @@ export const E = {
   openWindow(s, p, kind, i, extra) { const q = 1 - p; const on = { kind, by: p, i, ...(extra || {}) }; if (E.reactsFor(s, q, on).length) s.rw = on; },
 
   // s.na counts the actions; every ability that comes up during one is marked with it (t.b), so "at the same time" can be told
-  apply(s, act, p) { E.sync(s); s.na = (s.na || 0) + 1; try { const xe = E.xcStart(s, act, p); const r = E.act0(s, act, p); E.xcEnd(s, xe); return r; } finally { E.runHeld(s); E.sync(s); E.odPrune(s); E.hfPrune(s); E.deckOut(s); for (const t of s.trig) if (t.b == null) t.b = s.na; } },
+  apply(s, act, p) { E.sync(s); s.na = (s.na || 0) + 1; try { const xe = E.xcStart(s, act, p); const r = E.act0(s, act, p); E.xcEnd(s, xe); return r; } finally { E.runHeld(s); E.sync(s); E.odPrune(s); E.hfPrune(s); E.endUnstick(s); E.deckOut(s); for (const t of s.trig) if (t.b == null) t.b = s.na; } },
   // ลำดับผล (what happened, in order, when someone answered with a React): every move from a quiet table until the table is
   // quiet again is one chain in s.xc. A move that uses a card ("use": cast / summon / build / activate / attack) notes
   // whether it answered a window (w), an effect resolving ("res") notes whether it had been cancelled (cut); each keeps
@@ -624,6 +624,8 @@ export const E = {
   xcEnd(s, e) { if (!e) return; if (e.fresh) { s.xcId = (s.xcId || 0) + 1; s.xc = []; s.xcDone = null; } delete e.fresh; if (!Array.isArray(s.xc)) return; const lines = s.log.slice(e.l).map((y) => y.m).filter(Boolean); delete e.l; if (lines.length) e.m = lines.slice(0, 3).join(" · ").slice(0, 220);
     if (e.k === "res" || e.i != null || e.m) { s.xc.push(e); if (s.xc.length > 14) s.xc.splice(0, s.xc.length - 14); }
     if (!s.trig.length && !s.rw && !s.pend && !s.xcDone) s.xcDone = s.xcId || 0; },
+  // the End Phase waits for its abilities; when a rule takes the last one away (Overdose, โรงบาล) nothing would ever answer it, so the turn moves on here
+  endUnstick(s) { if (s.endWait && !s.trig.length && !s.rw && !s.pend && s.phase === "end") { delete s.endWait; if (!E.endHand(s)) E.finishTurn(s); } },
   // a hand ability offered for a fight (เมย์ แวมไพร์โกธิค) is offered one card at a time: once one has been used, the others waiting are
   // checked again and dropped when their condition no longer holds (FAQ เมย์: the second finds a เมย์ already in the dark dimension)
   hfPrune(s) { if (!s.trig.some((t) => t.when === "handFight")) return; s.trig = s.trig.filter((t) => { if (t.when !== "handFight" || t.held) return true; const L = E.locate(s, t.i), F = t.fighter != null ? E.locate(s, t.fighter) : null; const sc = L && L.z === "hand" ? scriptOf(s, L.x) : null; return !!(sc && sc.handFightOk && F && F.z === "av" && sc.handFightOk(E, s, L.x, F.x)); }); },
@@ -806,7 +808,7 @@ export const E = {
         if (st !== "R") E.openWindow(s, p, "cast", x.i);
         return;
       }
-      case "pass": { need(s.rw && s.rw.by !== p, "ไม่มีจังหวะให้ตอบโต้"); E.log(s, p, `${P.name} ไม่ตอบโต้`); const then = s.rw.then; s.rw = null; if (s.pend && s.pend.go && !s.trig.length) { delete s.pend.go; E.startFight(s); }
+      case "pass": { need(s.rw && s.rw.by !== p, "ไม่มีจังหวะให้ตอบโต้"); /* not logged: it would tell the other player a React is held */ const then = s.rw.then; s.rw = null; if (s.pend && s.pend.go && !s.trig.length) { delete s.pend.go; E.startFight(s); }
         if (then === "end" && E.canAct(s, s.active)) return E.act0(s, { type: "end", go: true }, s.active); // the turn goes on to its End Phase
         return; }
       case "battle": {
@@ -886,7 +888,7 @@ export const E = {
         need(E.canAct(s, p) && (s.phase === "main" || s.phase === "battle"), "จบเทิร์นได้เฉพาะเทิร์นของคุณ");
         if (s.phase === "battle") { const m = E.mustAttack(s, p); need(!m.length, `${E.name(s, m[0] || {})} ต้องโจมตีก่อน (ความสามารถของการ์ดที่สวมใส่)`); }
         // Rule Book (React Magic): "ในช่วงของก่อนการเปลี่ยน Phase ของฝ่ายตรงข้าม" a React that names no moment may be played — once, as the turn heads to its End Phase
-        if (!act.go && s.phEnd !== s.turn) { s.phEnd = s.turn; const on = { kind: "phase", by: p, ph: s.phase }; if (E.reactsFor(s, 1 - p, on).length) { s.rw = { ...on, then: "end" }; E.log(s, p, `${P.name} กำลังจะจบ ${s.phase === "battle" ? "Battle" : "Main"} Phase · ฝ่ายตรงข้ามใช้ React ได้ก่อน`); return; } }
+        if (!act.go && s.phEnd !== s.turn) { s.phEnd = s.turn; const on = { kind: "phase", by: p, ph: s.phase }; if (E.reactsFor(s, 1 - p, on).length) { s.rw = { ...on, then: "end" }; return; } }
         s.phase = "end";
         for (const q of [0, 1]) for (const x of s.P[q].av) x.tm = 0;
         E.log(s, p, `${P.name} จบเทิร์น`); E.nextTurn(s); return; /* Rule Book (End Phase): the hand-limit discard is the last act of the turn, after the End Phase abilities (E.endHand) */
@@ -916,7 +918,7 @@ export const E = {
           if (t.cut && !t.held) ops0 = E.ext.costOps(s, t, ops0); // a cancelled ability: its Cost only (nothing can come in between a Cost, Rule Book p.12)
           if (!t.held && !t.cut) { const doom = E.doomFor(s, ops0, p, t.i); if (doom) { s.trig.splice(k, 0, { ...t, held: true, hops: ops0, hex: ex0 }); s.rw = doom; E.log(s, doom.p, `${doom.ids.map((i) => E.name(s, E.locate(s, i).x)).join(", ")} กำลังจะ${doom.kill.length || doom.killCs.length ? "ถูกทำลาย" : "ออกจากสนาม"} (${nm})`); return; }
             const hw = E.handWin(s, t, ops0, p); if (hw) { s.trig.splice(k, 0, { ...t, held: true, hops: ops0, hex: ex0 }); s.rw = hw; E.log(s, hw.p, `${s.P[hw.p].name} ใช้ React ตอบโต้ได้ก่อนที่ความสามารถของ ${nm} จะทำงาน`); return; }
-            const dw = E.deckHandWin(s, t, ops0, p); if (dw) { s.trig.splice(k, 0, { ...t, held: true, hops: ops0, hex: ex0 }); s.rw = dw; E.log(s, 1 - p, `${nm} กำลังจะนำการ์ดจาก Deck ขึ้นมือ · ${s.P[1 - p].name} ใช้ React ได้ก่อน`); return; } }
+            const dw = E.deckHandWin(s, t, ops0, p); if (dw) { s.trig.splice(k, 0, { ...t, held: true, hops: ops0, hex: ex0 }); s.rw = dw; E.log(s, 1 - p, `${nm} กำลังจะนำการ์ดจาก Deck ขึ้นมือ`); return; } }
           if (ex0) { E.log(s, p, `เอฟเฟกต์ ${nm}: ${ex0}`); E.ev(s, { k: "fx", c: t.c, p, t: String(ex0).replace(/^อ่านอัตโนมัติ: /, "").slice(0, 180) }); } const ap = t.as === 0 || t.as === 1 ? t.as : p; /* (a choice the other player makes for our card: the effect is still ours) */ s.cur = t.via || t.c; s.curI = t.via ? t.viaI : t.i; s.curSeat = ap; if (t.now) s.lifeNow = t.now; try { E.ops(s, ops0, ap); } finally { delete s.cur; delete s.curI; delete s.curSeat; delete s.lifeNow; } }
         if (t.toHell) { const L = E.locate(s, t.i); if (L && L.z === "mg" && L.x.on == null && !(scriptOf(s, L.x) || {}).stay) { s.P[L.p].mg.splice(L.idx, 1); s.P[L.x.o].hell.push(L.x); } } // บลัดดี้แมรี่ stays
         if (s.pend && !s.trig.length && s.pend.resolved) s.pend = null;

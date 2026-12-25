@@ -1,23 +1,23 @@
-import { h, clone, toast, openSheet, confirmBox, busy, lsGet, lsSet, lsDel, newId, sleep, holo } from "../util.js?v=20261225115220";
-import { fxText, kwGloss } from "../fxtext.js?v=20261225115220";
-import { card, deckToList, validateDeck, deckAce, deckStats, artImg, cardLine, TYPE_TH, SUB_TH, COLORS, colorOf, skinsFor, setGameSkins } from "../cards.js?v=20261225115220";
-import { E, legalMoves, PHASE_TH, ZONE_TH, RuleError, scriptOf, uniqDeckActs } from "../engine.js?v=20261225115220";
-import { H, Ciel, cielPick, cielResolve, cielCoach, aiErr } from "../ai.js?v=20261225115220";
-import { Arena, animSetting, gfxSetting } from "../arena3d.js?v=20261225115220";
-import { myFigure, myMat, myScene, mySleeve, mySigil, newlyEarned, rewardName, earned, ACH, deckLocked, boxGoalsFor, myWinFx } from "../achieve.js?v=20261225115220";
-import { themeCounts, officialStarters } from "../boxdecks.js?v=20261225115220";
-import { ladder, ladderReset, tierOf, tierBadge, tierFor, ladderDelta } from "../ladder.js?v=20261225115220";
-import { notify } from "../notify.js?v=20261225115220";
-import { dayOf, dayQuests, stars, questsDoneBy, doneToday, canSwap, swapQuest } from "../quests.js?v=20261225115220";
-import { tourNow, tourPanel, newTour } from "../tour.js?v=20261225115220";
-import { puzzleState, solveTurn } from "../puzzles.js?v=20261225115220";
-import { autoEffect, resolveEffect, reactTiming, activations } from "../effects.js?v=20261225115220";
-import { Music, MUSIC_STYLES } from "../music.js?v=20261225115220";
-import { Sfx } from "../sfx.js?v=20261225115220";
-import { Data, Me, F, db, gameRef, newGameId, watchLobby, watchPlaying, saveMatch, myName, myAvatar, shareReplayDoc, loadSharedReplay } from "../fb.js?v=20261225115220";
-import { Views, cardBtn, showCard, avatarEl } from "../ui.js?v=20261225115220";
-import { readAura, traits } from "../auras.js?v=20261225115220";
-import { openAsk, openReport, addAskContext, isOwner } from "./ask.js?v=20261225115220";
+import { h, clone, toast, openSheet, confirmBox, busy, lsGet, lsSet, lsDel, newId, sleep, holo } from "../util.js?v=20261225123745";
+import { fxText, kwGloss } from "../fxtext.js?v=20261225123745";
+import { card, deckToList, validateDeck, deckAce, deckStats, artImg, cardLine, TYPE_TH, SUB_TH, COLORS, colorOf, skinsFor, setGameSkins } from "../cards.js?v=20261225123745";
+import { E, legalMoves, PHASE_TH, ZONE_TH, RuleError, scriptOf, uniqDeckActs } from "../engine.js?v=20261225123745";
+import { H, Ciel, cielPick, cielResolve, cielCoach, aiErr } from "../ai.js?v=20261225123745";
+import { Arena, animSetting, gfxSetting } from "../arena3d.js?v=20261225123745";
+import { myFigure, myMat, myScene, mySleeve, mySigil, newlyEarned, rewardName, earned, ACH, deckLocked, boxGoalsFor, myWinFx } from "../achieve.js?v=20261225123745";
+import { themeCounts, officialStarters } from "../boxdecks.js?v=20261225123745";
+import { ladder, ladderReset, tierOf, tierBadge, tierFor, ladderDelta } from "../ladder.js?v=20261225123745";
+import { notify } from "../notify.js?v=20261225123745";
+import { dayOf, dayQuests, stars, questsDoneBy, doneToday, canSwap, swapQuest } from "../quests.js?v=20261225123745";
+import { tourNow, tourPanel, newTour } from "../tour.js?v=20261225123745";
+import { puzzleState, solveTurn } from "../puzzles.js?v=20261225123745";
+import { autoEffect, resolveEffect, reactTiming, activations } from "../effects.js?v=20261225123745";
+import { Music, MUSIC_STYLES } from "../music.js?v=20261225123745";
+import { Sfx } from "../sfx.js?v=20261225123745";
+import { Data, Me, F, db, gameRef, newGameId, watchLobby, watchPlaying, saveMatch, myName, myAvatar, shareReplayDoc, loadSharedReplay } from "../fb.js?v=20261225123745";
+import { Views, cardBtn, showCard, avatarEl } from "../ui.js?v=20261225123745";
+import { readAura, traits } from "../auras.js?v=20261225123745";
+import { openAsk, openReport, addAskContext, isOwner } from "./ask.js?v=20261225123745";
 // a readable snapshot of the game for questions asked to Ciel from inside the app
 addAskContext(() => { if (!G || !G.s || !location.hash.startsWith("#play")) return null; const s = G.s, V = G.V; const me = s.P[V], op = s.P[1 - V];
   const av = (P) => P.av.map((x) => `${E.name(s, x)} P${E.power(s, x)}${x.a ? "" : " (นอน)"}`).join(", ") || "-";
@@ -26,14 +26,14 @@ addAskContext(() => { if (!G || !G.s || !location.hash.startsWith("#play")) retu
     `สนามเรา: ${av(me)}`, `สนามคู่แข่ง: ${av(op)}`, `Deck เรา ${me.deck.length} · นรกเรา ${me.hell.length} · มือคู่แข่ง ${op.hand.length} ใบ`, "ล่าสุด: " + s.log.slice(-8).map((l) => l.m).join(" / "),
     ...(s.id ? [`รีเพลย์ในเครื่องนี้: ${s.id}-${V}`] : []), "บันทึก 40 บรรทัดล่าสุด:\n" + s.log.slice(-40).map((l) => "· " + l.m).join("\n"), // so a report can be traced back to its game
     ...(() => { const u = Object.entries(lsGet(UNREAD, {})); return u.length ? ["ความสามารถที่ระบบยังทำให้ไม่ได้: " + u.slice(0, 12).map(([k, v]) => `${k} ×${v.times}`).join(", ")] : []; })()].join("\n") }; });
-import { allDecks, deckById } from "./decks.js?v=20261225115220";
-import { customMat, customSleeve, customFig, customStand, setOnReady, onVault, syncShownArt } from "../vault.js?v=20261225115220";
-import { openGlossSheet } from "../glossary.js?v=20261225115220";
-import { weekRule, weeklyPanel, weeklyWinNote, isoWeek, ruleChip, hudLine, eventPicker, eventOpt, seriesNext, seriesChip, seriesText, seriesAfter, seriesWinner } from "../weekly.js?v=20261225115220";
-import { openCoach } from "../coach.js?v=20261225115220";
-import { mullHint } from "../matchups.js?v=20261225115220";
-import { logged, check as checkMoves, idleReason, pickMap } from "../movelog.js?v=20261225115220";
-import { openSandbox, openFishRuns } from "../sandbox.js?v=20261225115220";
+import { allDecks, deckById } from "./decks.js?v=20261225123745";
+import { customMat, customSleeve, customFig, customStand, setOnReady, onVault, syncShownArt } from "../vault.js?v=20261225123745";
+import { openGlossSheet } from "../glossary.js?v=20261225123745";
+import { weekRule, weeklyPanel, weeklyWinNote, isoWeek, ruleChip, hudLine, eventPicker, eventOpt, seriesNext, seriesChip, seriesText, seriesAfter, seriesWinner } from "../weekly.js?v=20261225123745";
+import { openCoach } from "../coach.js?v=20261225123745";
+import { mullHint } from "../matchups.js?v=20261225123745";
+import { logged, check as checkMoves, idleReason, pickMap } from "../movelog.js?v=20261225123745";
+import { openSandbox, openFishRuns } from "../sandbox.js?v=20261225123745";
 // the players' own mat picture, card sleeve and figure (vault.js): the table asks for them, and redraws when one loads or changes
 Arena.setCustom({ mat: customMat, sleeve: customSleeve, fig: customFig, stand: customStand, skins: (s) => { setGameSkins(s && s.P, Me.uid); syncShownArt(s && s.P); } }); setOnReady((o) => Arena.customReady(o)); onVault(() => Arena.refreshCustom());
 { let sig = ""; Data.listeners.add(() => { const sh = Data.meta && Data.meta.show, now = sh ? Object.entries(sh).map(([k, x]) => k + ":" + (x && x.v) + ":" + (x && x.finish)).join() : ""; if (now !== sig) { sig = now; Arena.refreshCustom(); } }); }
@@ -177,7 +177,7 @@ Views.play = {
     };
     root.replaceChildren(h("div", { class: "pagehead" }, h("div", null, h("h1", null, "สนามดวล"), h("div", { class: "muted small" }, "เล่นตาม Rule Book 3.2 · ความสามารถของการ์ดทำงานให้อัตโนมัติ")),
       saved && saved.s && saved.s.phase !== "over" ? h("button", { class: "btn ciel", onclick: () => resume(saved) }, `เล่นต่อ: ${saved.s.P[saved.V || 0].deckName} · เทิร์น ${saved.s.turn}`) : null),
-      welcomeCard(() => this.render(root)), h("div", { class: "setup" }, h("div", { class: "stack" }, preview, h("div", { class: "questwrap" }, questPanel())), right), bar);
+      welcomeCard(() => this.render(root, [])), h("div", { class: "setup" }, h("div", { class: "stack" }, preview, h("div", { class: "questwrap" }, questPanel())), right), bar);
     draw();
     this._unsubLobby = () => lobbyUnsub && lobbyUnsub();
   },
@@ -249,7 +249,7 @@ function questPanel() {
 }
 // ---------- start / resume ----------
 const pickOpp = () => { const o = Setup.opp !== "random" && deckById(Setup.opp); if (o && !deckLocked(o)) return o; const st = allDecks().filter((d) => d.starter && !d.box); return st[Math.floor(Math.random() * st.length)]; };
-import { dupNames, ruleDeck, singlePanel, botSingle, NODUP_NEED } from "../weekly.js?v=20261225115220";
+import { dupNames, ruleDeck, singlePanel, botSingle, NODUP_NEED } from "../weekly.js?v=20261225123745";
 const pack = (d) => ({ ...deckToList(d), name: d.name, id: d.id });
 // ไต่ด่าน: the official Starter Decks one after another, the bot growing stronger; a step is passed by a win recorded with its number
 function gauntletSteps() { const lv = (k, n) => (k < 2 ? "easy" : k < Math.ceil(n * 0.6) ? "basic" : "hard"); const list = officialStarters().filter((d) => validateDeck(d).ok);
@@ -939,7 +939,7 @@ function celebrate(list) {
 // ---------- puzzles (see puzzles.js): win before the turn passes; take-backs and hints as often as wanted ----------
 const PZ_DONE = "bot.pz";
 let puzzleList = null;
-const loadPuzzles = () => (puzzleList = puzzleList || import("../puzzles-data.js?v=20261225115220").then((m) => m.PUZZLES));
+const loadPuzzles = () => (puzzleList = puzzleList || import("../puzzles-data.js?v=20261225123745").then((m) => m.PUZZLES));
 function startPuzzle(pz, k) {
   let s; try { s = puzzleState(pz); } catch (e) { return toast("เปิดโจทย์ไม่ได้: " + e.message, "bad"); }
   const V = pz.p; Object.assign(s.P[V], { uid: Me.uid, name: myName(), ava: myAvatar(), av3: myFigure(), sig: mySigil(), mat: myMat(), sleeve: mySleeve(), bot: false }); Object.assign(s.P[1 - V], { uid: null, name: "คู่แข่งในโจทย์", ava: "", av3: myFigure() ? "chang" : "", mat: botMat(), bot: true });
@@ -1572,6 +1572,14 @@ function undoLast() {
   G.pick = null; G.att = null; G.host = null; G.payFor = null; G.payVia = null; G.callVia = null; G.helperPick = null; G.castFor = null; G.tk = null; G.ask = null; G.qAtt = null;
   persist(); Arena.update(s, view(), { reset: true, flush: true }); draw(); drive(); toast("ย้อนตาแล้ว");
 }
+// ending the turn with an attack still open takes a second press (undoing it later would stop the game from counting)
+const attacksLeft = (s, p) => { if (s.turn === 1 || !["main", "battle"].includes(s.phase)) return 0; try { return new Set(legalMoves(s.phase === "main" ? { ...s, phase: "battle" } : s, p).filter((m) => m.a.type === "attack").map((m) => m.a.i)).size; } catch { return 0; } };
+const endAsked = (s) => !!G.endAsk && G.endAsk.t === s.turn && G.endAsk.ph === s.phase && G.endAsk.n === (s.na || 0);
+const endLabel = (s, p, t) => (endAsked(s) ? `ยังตีได้ ${attacksLeft(s, p)} ใบ จบเลย?` : t);
+function tryEnd(p) {
+  const s = G.s; if (!endAsked(s) && attacksLeft(s, p)) { G.endAsk = { t: s.turn, ph: s.phase, n: s.na || 0 }; draw(); return; }
+  G.endAsk = null; doAct({ type: "end" }, p);
+}
 const undoBtn = () => (undoPoint() >= 0 ? h("button", { class: "btn sm", title: "ย้อนตาล่าสุด (Ctrl+Z)", onclick: undoLast }, "↶ ย้อนตา") : null);
 // turning a phone or resizing the window lays the HUD out again (the phone and desktop layouts differ)
 let resizeT = 0; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (G && G.hud && G.s) draw(); }, 200); });
@@ -1633,7 +1641,7 @@ addEventListener("keydown", (e) => {
     return; }
   if (e.code === "Space" && !onBtn) { const s = G.s, p = whoActs(s); e.preventDefault(); if (e.repeat) return;
     if (p == null || !mine(p) || s.active !== p || s.trig.length || s.pend || s.rw || !["main", "battle"].includes(s.phase) || G.att != null || G.pick || G.payFor || G.host || G.castFor) return;
-    doAct(s.phase === "main" ? { type: "battle" } : { type: "end" }, p); return; }
+    if (s.phase === "main") doAct({ type: "battle" }, p); else tryEnd(p); return; }
   if (e.code === "KeyA" && !e.repeat && nextAttacker()) e.preventDefault();
 });
 addEventListener("keydown", (e) => { if (e.key === "Escape" && G && G.s && (G.sel != null || G.att != null) && !document.querySelector(".scrim")) { closePicked(); return; } if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && G && !G.replay && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || "")) { e.preventDefault(); undoLast(); } });
@@ -1659,8 +1667,8 @@ function turnButtons0(s, p) {
     h("button", { class: "btn sm", onclick: () => { stopGame(true); location.hash = "#play"; } }, "กลับหน้าเตรียมเกม"), h("a", { class: "btn sm", href: "#history", onclick: () => stopGame(true) }, "ดูประวัติ")];
   if (p == null || !mine(p) || s.trig.length || s.pend || s.rw || (s.phase === "mull" || s.phase === "toss")) return []; // a React moment is answered in its box
   const farBtns = (n) => farActs(s, p).slice(0, n).map((f) => h("button", { class: "btn ciel sm", title: f.title || "", onclick: () => doAct(f.a, p) }, f.d));
-  if (s.phase === "main") return [h("button", { class: "btn gold sm", onclick: () => doAct({ type: "battle" }, p) }, s.turn === 1 ? "จบเทิร์น" : "ไป Battle Phase"), s.turn === 1 ? null : h("button", { class: "btn sm", onclick: () => doAct({ type: "end" }, p) }, "จบเทิร์นเลย"), compact() ? null : undoBtn(), ...farBtns(6)];
-  if (s.phase === "battle") return [h("button", { class: "btn gold sm", onclick: () => doAct({ type: "end" }, p) }, "จบเทิร์น"), G.att ? h("button", { class: "btn sm", onclick: () => { G.att = null; draw(); } }, "ยกเลิกการเลือก") : compact() ? null : undoBtn(), ...farBtns(4)];
+  if (s.phase === "main") return [h("button", { class: "btn gold sm", onclick: () => doAct({ type: "battle" }, p) }, s.turn === 1 ? "จบเทิร์น" : "ไป Battle Phase"), s.turn === 1 ? null : h("button", { class: "btn sm", onclick: () => tryEnd(p) }, endLabel(s, p, "จบเทิร์นเลย")), compact() ? null : undoBtn(), ...farBtns(6)];
+  if (s.phase === "battle") return [h("button", { class: "btn gold sm", onclick: () => tryEnd(p) }, endLabel(s, p, "จบเทิร์น")), G.att ? h("button", { class: "btn sm", onclick: () => { G.att = null; draw(); } }, "ยกเลิกการเลือก") : compact() ? null : undoBtn(), ...farBtns(4)];
   return [];
 }
 // desktop: big hover preview (image + readable text side by side); pinned to the selected card otherwise

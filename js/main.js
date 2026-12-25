@@ -1,26 +1,26 @@
-import { $, h, toast, openSheet, lsGet, lsSet, lsDel, busy, fmtDate } from "./util.js?v=20261225115220";
-import { applyPersona, isOwnerNow } from "./persona.js?v=20261225115220";
-import { LANGS, lang, setLang, startI18n } from "./i18n.js?v=20261225115220";
-import { AVATARS, MATS, SIGILS, SCENES, WINFX, gfxSetting, animSetting, buzzOn, foilSetting, oppUpright } from "./arena3d.js?v=20261225115220";
-import { myFigure, myMat, myScene, sceneOpen, sigilOpen, mySleeve, mySigil, myWinFx, unlocked, needFor } from "./achieve.js?v=20261225115220";
-import { Vault, startVault, botSleeveReady } from "./vault.js?v=20261225115220";
-import { tablePreview, pvHover, pvUnhover, pvPick, pvClose } from "./preview.js?v=20261225115220";
-import { vaultSection } from "./vaultui.js?v=20261225115220";
-import { notifySupported, notifyOn, notifyBlocked, setNotify } from "./notify.js?v=20261225115220";
-import { signIn, signOut, onUser, ensureProfile, watchMe, Me, Data, startData, setUserStatus, setMeta, myName, myAvatar, saveProfile } from "./fb.js?v=20261225115220";
-import { loadCards, CARDS, isBase, SkinCtx, setGameSkins } from "./cards.js?v=20261225115220";
-import { Sfx } from "./sfx.js?v=20261225115220";
-import { Music, MUSIC_STYLES } from "./music.js?v=20261225115220";
-import { Views, avatarEl } from "./ui.js?v=20261225115220";
-import { Ciel } from "./ai.js?v=20261225115220";
-import "./views/library.js?v=20261225115220";
-import "./views/decks.js?v=20261225115220";
-import "./views/lab.js?v=20261225115220";
-import "./views/rules.js?v=20261225115220";
-import "./views/unlocks.js?v=20261225115220";
-import "./views/history.js?v=20261225115220";
-import { openReport } from "./views/ask.js?v=20261225115220";
-import "./views/play.js?v=20261225115220";
+import { $, h, toast, openSheet, lsGet, lsSet, lsDel, busy, fmtDate } from "./util.js?v=20261225123745";
+import { applyPersona, isOwnerNow } from "./persona.js?v=20261225123745";
+import { LANGS, lang, setLang, startI18n } from "./i18n.js?v=20261225123745";
+import { AVATARS, MATS, SIGILS, SCENES, WINFX, gfxSetting, animSetting, buzzOn, foilSetting, oppUpright } from "./arena3d.js?v=20261225123745";
+import { myFigure, myMat, myScene, sceneOpen, sigilOpen, mySleeve, mySigil, myWinFx, unlocked, needFor } from "./achieve.js?v=20261225123745";
+import { Vault, startVault, botSleeveReady } from "./vault.js?v=20261225123745";
+import { tablePreview, pvHover, pvUnhover, pvPick, pvClose } from "./preview.js?v=20261225123745";
+import { vaultSection } from "./vaultui.js?v=20261225123745";
+import { notifySupported, notifyOn, notifyBlocked, setNotify } from "./notify.js?v=20261225123745";
+import { signIn, signOut, onUser, ensureProfile, watchMe, Me, Data, startData, setUserStatus, setMeta, myName, myAvatar, saveProfile } from "./fb.js?v=20261225123745";
+import { loadCards, CARDS, isBase, SkinCtx, setGameSkins } from "./cards.js?v=20261225123745";
+import { Sfx } from "./sfx.js?v=20261225123745";
+import { Music, MUSIC_STYLES } from "./music.js?v=20261225123745";
+import { Views, avatarEl } from "./ui.js?v=20261225123745";
+import { Ciel } from "./ai.js?v=20261225123745";
+import "./views/library.js?v=20261225123745";
+import "./views/decks.js?v=20261225123745";
+import "./views/lab.js?v=20261225123745";
+import "./views/rules.js?v=20261225123745";
+import "./views/unlocks.js?v=20261225123745";
+import "./views/history.js?v=20261225123745";
+import { openReport } from "./views/ask.js?v=20261225123745";
+import "./views/play.js?v=20261225123745";
 
 startI18n(); // English / Japanese pages: start translating before anything is drawn
 const root = $("#view");
@@ -38,7 +38,9 @@ let current = null, cardsReady = false;
 let installEv = null;
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEv = e; });
 addEventListener("appinstalled", () => { installEv = null; toast("ติดตั้งแอปแล้ว เปิดจากหน้าจอโฮมได้เลย"); });
-if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) { // this module runs after the Firebase files have come in, usually later than the load event: waiting for that event meant never
+  const reg = () => navigator.serviceWorker.register("sw.js").catch((e) => console.warn("service worker", e)); if (document.readyState === "complete") reg(); else addEventListener("load", reg);
+}
 const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 function appSection(api) {
   if (standalone()) return [];

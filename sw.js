@@ -6,9 +6,10 @@ self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => 
 self.addEventListener("fetch", (e) => {
   const req = e.request, u = new URL(req.url);
   if (req.method !== "GET" || u.origin !== self.location.origin) return;
+  if (u.pathname.endsWith("/version.json")) return; // asked every 30 s with a new address each time: always live, never stored
   // the page, the version file and the manifest: network first, so a new deploy shows up at once
   if (u.pathname.endsWith("/") || /\.(html|json|webmanifest)$/.test(u.pathname)) {
-    e.respondWith(fetch(req).then((r) => { if (r.ok) { const c = r.clone(); caches.open(SHELL).then((ca) => ca.put(req, c)); } return r; }).catch(() => caches.match(req, { ignoreSearch: true })));
+    e.respondWith(fetch(req).then((r) => { if (r.ok) { const c = r.clone(); caches.open(SHELL).then((ca) => ca.put(u.origin + u.pathname, c)); } return r; }).catch(() => caches.match(req, { ignoreSearch: true })));
     return;
   }
   // scripts and styles carry ?v=<version>, so a cached copy is never stale; older versions of the same file are dropped

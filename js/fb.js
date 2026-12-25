@@ -1,4 +1,4 @@
-import { firebaseConfig, FB_VERSION } from "./config.js?v=20261225115220";
+import { firebaseConfig, FB_VERSION } from "./config.js?v=20261225123745";
 const base = `https://www.gstatic.com/firebasejs/${FB_VERSION}/`;
 const { initializeApp } = await import(base + "firebase-app.js");
 const A = await import(base + "firebase-auth.js");
@@ -58,9 +58,13 @@ export const watchMe = (cb) => F.onSnapshot(F.doc(db, "users", Me.uid), (s) => {
 export const Data = { decks: [], matches: [], owned: {}, skins: {}, favs: {}, prices: {}, users: [], meta: {}, ready: { decks: false, matches: false }, listeners: new Set() };
 const emit = () => Data.listeners.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
 const unsubs = [];
+// friends' decks are shared: one that is not shaped like a deck must not take the pages down for everybody
+const isMap = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+const okDeck = (d) => isMap(d.main) && (d.life == null || Array.isArray(d.life)) && (d.ace == null || Array.isArray(d.ace)) && Object.values(d.main).every((n) => Number.isFinite(+n) && +n >= 0 && +n <= 50);
+const tidyDeck = (d) => ({ ...d, name: String(d.name || "เด็คไม่มีชื่อ").slice(0, 80), ownerName: String(d.ownerName || "").slice(0, 60), plan: typeof d.plan === "string" ? d.plan : "", notes: typeof d.notes === "string" ? d.notes : "", updatedAt: +d.updatedAt || 0 });
 export function startData() {
   unsubs.forEach((u) => u()); unsubs.length = 0;
-  unsubs.push(F.onSnapshot(F.collection(db, "decks"), (s) => { Data.decks = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); Data.ready.decks = true; emit(); }, (e) => { console.warn(e); Data.ready.decks = true; emit(); }));
+  unsubs.push(F.onSnapshot(F.collection(db, "decks"), (s) => { Data.decks = s.docs.map((d) => ({ id: d.id, ...d.data() })).filter(okDeck).map(tidyDeck).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); Data.ready.decks = true; emit(); }, (e) => { console.warn(e); Data.ready.decks = true; emit(); }));
   unsubs.push(F.onSnapshot(F.query(F.collection(db, "matches"), F.where("uid", "==", Me.uid)), (s) => { Data.matches = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.at || 0) - (a.at || 0)); Data.ready.matches = true; emit(); }, (e) => { console.warn(e); Data.ready.matches = true; emit(); }));
   unsubs.push(F.onSnapshot(F.doc(db, "users", Me.uid, "private", "owned"), (s) => { Data.owned = (s.exists() && s.data().cards) || {}; emit(); }, () => {}));
   unsubs.push(F.onSnapshot(F.doc(db, "users", Me.uid, "private", "skins"), (s) => { Data.skinDoc = s.exists() ? s.data() : null; Data.refreshSkins(); emit(); }, () => {}));

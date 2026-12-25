@@ -1,8 +1,8 @@
 // 3D duel arena (three.js r128 + GSAP) on a black-lacquer play mat drawn in code. Kenney particle textures are CC0.
-import { card, resolveArt, colorHex, corsUrl, artImg, skinOf, ownArt } from "./cards.js?v=20261225115220";
-import { E } from "./engine.js?v=20261225115220";
-import { h } from "./util.js?v=20261225115220";
-import { Sfx } from "./sfx.js?v=20261225115220";
+import { card, resolveArt, colorHex, corsUrl, artImg, skinOf, ownArt } from "./cards.js?v=20261225123745";
+import { E } from "./engine.js?v=20261225123745";
+import { h } from "./util.js?v=20261225123745";
+import { Sfx } from "./sfx.js?v=20261225123745";
 const THREE = window.THREE, gsap = window.gsap;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -2520,7 +2520,8 @@ function sync(s, V, drops, burned, instant) {
     m.want = { pos: L.pos, rotY: (L.side === "opp" && !R.oppUp ? Math.PI : 0) + (L.x.a === false && (L.zone === "av" || (L.zone === "mg" && L.x.on == null)) ? -Math.PI / 2 : 0), scale: L.scale };
     if (fresh) {
       const co = E.def(s, L.x).co, cHex = co ? colorHex(co) : L.side === "me" ? 0xffc35a : 0xff4a52;
-      if (reduce || instant) settle(m, 0.05 * k++); else if (drops.has(i)) summonIn(m, L, co, cHex, bigSummon(s, L.x)); else placeIn(m, L);
+      if (reduce || instant) { settle(m, 0.05 * k++); if (reduce && !instant && drops.has(i)) Sfx.play("summon", { color: co }); } // less motion is not less sound
+      else if (drops.has(i)) summonIn(m, L, co, cHex, bigSummon(s, L.x)); else placeIn(m, L);
     } else if (!m.busy) { if (was != null && L.x.a !== false && Math.abs(was - m.want.rotY) > 1 && !reduce && !instant) wake(m, hold + 0.08 * nw++); else home(m, 0.4, hold); }
     label(s, m, L.x, instant);
   }
@@ -2915,7 +2916,8 @@ let flatLast = 0, flatView = null, flatT = 0, flatCrit = "";
 const flatSfx = (name, o) => { const now = performance.now(); flatT = Math.max(flatT, now); const wait = flatT - now; flatT += 120; if (wait > 2400) return; setTimeout(() => Sfx.play(name, o), wait); };
 function flatSound(s, e, V) {
   const k = e.k;
-  if (k === "roll") flatSfx(e.sides === 2 ? "coin" : "dice"); else if (k === "heal") flatSfx("heal"); else if (k === "mill") flatSfx("fly"); else if (k === "clash") flatSfx("clash"); else if (k === "destroy") flatSfx("destroy");
+  if (k === "summon") { const L = E.locate(s, e.i), d = L && s.cards[L.x.c]; flatSfx("summon", { color: d && d.co }); }
+  else if (k === "roll") flatSfx(e.sides === 2 ? "coin" : "dice"); else if (k === "heal") flatSfx("heal"); else if (k === "mill") flatSfx("fly"); else if (k === "clash") flatSfx("clash"); else if (k === "destroy") flatSfx("destroy");
   else if (k === "cast") { const L = E.locate(s, e.i), d = L && s.cards[L.x.c]; flatSfx(e.st === "L" ? "land" : "cast", { color: d && d.co }); }
   else if (k === "life") { flatSfx("life"); if (s.P[e.p] && E.critical(s.P[e.p]) && flatCrit !== e.p + ":" + s.turn) { flatCrit = e.p + ":" + s.turn; flatSfx("crit"); } }
   else if (k === "turn") flatSfx("turn", { mine: e.p === V }); else if (k === "battle") flatSfx("battle"); else if (k === "over") flatSfx(e.w === V ? "win" : "lose");

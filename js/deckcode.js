@@ -1,6 +1,6 @@
 // Sharing decks as a short code or a plain list, and reading either back.
 // Cards are named by print code (e.g. SD01-001), which stays the same when the card data is updated.
-import { CARDS, card, baseId, isBase, deckEntries, TYPE_TH } from "./cards.js?v=20261225115220";
+import { CARDS, card, baseId, isBase, deckEntries, TYPE_TH } from "./cards.js?v=20261225123745";
 
 const CODE_HEAD = "BoT1";
 const printOf = (id) => { const c = card(baseId(id)); return c ? c.p : null; };
@@ -58,7 +58,7 @@ export function parseDeck(text) {
       set = part.slice(0, k);
       for (const tok of part.slice(k + 1).split(",").filter(Boolean)) {
         const [num, cnt] = tok.split("*"); const c = byPrint(set + "-" + num);
-        if (c) items.push({ c, n: Math.max(1, +cnt || 1) }); else miss.push(set + "-" + num);
+        if (c) items.push({ c, n: Math.max(1, Math.min(50, Math.floor(+cnt) || 1)) }); else miss.push(set + "-" + num);
       }
     }
     return { items, miss, amb, code: true };
