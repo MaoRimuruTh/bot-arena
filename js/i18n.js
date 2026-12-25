@@ -1,7 +1,7 @@
 // The site in English or Japanese: the pages are written in Thai, and a watcher swaps each piece of Thai text it knows
 // (whole text nodes, and placeholder / title / aria-label) for the chosen language as it appears. Anything not in the
 // lists below stays Thai, and the official card data (names, abilities) always does. Chosen per browser in Settings.
-import { isOwnerNow } from "./persona.js?v=20261225140657";
+import { isOwnerNow } from "./persona.js?v=20261225152957";
 
 export const LANGS = [["th", "ไทย"], ["en", "English"], ["ja", "日本語"]];
 export const lang = () => { try { const v = localStorage.getItem("bot.lang"); return v === "en" || v === "ja" ? v : "th"; } catch { return "th"; } };
@@ -151,6 +151,8 @@ const WORDS = [
   ["ผู้เล่นในสนาม (เจ้าของเท่านั้น)", "Players (owner only)", "プレイヤー（オーナーのみ）"], ["อนุมัติแล้ว", "Approved", "承認済み"], ["ระงับ", "Suspend", "停止"], ["ชิเอล (Claude API)", "Ciel (Claude API)", "シエル（Claude API）"],
   ["โมเดลจัดเด็ค/อ่านการ์ด", "Model for deck building / card reading", "デッキ構築・カード読み取りのモデル"], ["ยังไม่มีภาพ", "No picture yet", "画像なし"], ["เลือกรูป", "Choose picture", "画像を選ぶ"], ["เปลี่ยนรูป", "Change picture", "画像を変更"],
   ["ดูบนโต๊ะ", "See on the table", "盤面で見る"], ["สนามดวล 3 มิติ", "3D arena", "3D 対戦盤"], ["ดูบนโต๊ะเต็มจอ", "See the table full screen", "盤面を全画面で見る"], ["มุมที่ดู", "Viewpoint", "視点"],
+  ["กำลังเปิดสนาม…", "Opening the arena…", "アリーナを準備中…"], ["กำลังโหลดการ์ดจากเว็บทางการ…", "Loading cards from the official site…", "公式サイトからカードを読み込み中…"],
+  ["แตะเพื่อเริ่ม", "Tap to start", "タップしてスタート"], ["คลิกหรือกดปุ่มใดก็ได้เพื่อเริ่ม", "Click or press any key to start", "クリックまたはキーを押してスタート"],
   ["กำลังตรวจสิทธิ์…", "Checking access…", "権限を確認中…"], ["กำลังโหลด…", "Loading…", "読み込み中…"], ["เข้าสู่ระบบด้วย Google", "Sign in with Google", "Google でログイン"], ["ลองใหม่", "Try again", "再試行"],
   // first run and the tutorial
   ["ข้าม", "Skip", "スキップ"], ["เพิ่งเริ่มเล่น Battle of Talingchan? บทสอนเล่นพาเล่นจริงหนึ่งเกมกับบอทมือใหม่ ใช้เวลาราว 5 นาที", "New to Battle of Talingchan? The tutorial walks you through one real game against the beginner bot. It takes about 5 minutes.", "Battle of Talingchan は初めて？ チュートリアルでは初心者ボットと実際に 1 ゲーム遊びます。約 5 分です。"],

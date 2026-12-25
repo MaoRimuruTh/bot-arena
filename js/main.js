@@ -1,26 +1,27 @@
-import { $, h, toast, openSheet, lsGet, lsSet, lsDel, busy, fmtDate } from "./util.js?v=20261225140657";
-import { applyPersona, isOwnerNow } from "./persona.js?v=20261225140657";
-import { LANGS, lang, setLang, startI18n } from "./i18n.js?v=20261225140657";
-import { AVATARS, MATS, SIGILS, SCENES, WINFX, gfxSetting, animSetting, buzzOn, foilSetting, oppUpright } from "./arena3d.js?v=20261225140657";
-import { myFigure, myMat, myScene, sceneOpen, sigilOpen, mySleeve, mySigil, myWinFx, unlocked, needFor } from "./achieve.js?v=20261225140657";
-import { Vault, startVault, botSleeveReady } from "./vault.js?v=20261225140657";
-import { tablePreview, pvHover, pvUnhover, pvPick, pvClose } from "./preview.js?v=20261225140657";
-import { vaultSection } from "./vaultui.js?v=20261225140657";
-import { notifySupported, notifyOn, notifyBlocked, setNotify } from "./notify.js?v=20261225140657";
-import { signIn, signOut, onUser, ensureProfile, watchMe, Me, Data, startData, setUserStatus, setMeta, myName, myAvatar, saveProfile } from "./fb.js?v=20261225140657";
-import { loadCards, CARDS, isBase, SkinCtx, setGameSkins } from "./cards.js?v=20261225140657";
-import { Sfx } from "./sfx.js?v=20261225140657";
-import { Music, MUSIC_STYLES } from "./music.js?v=20261225140657";
-import { Views, avatarEl } from "./ui.js?v=20261225140657";
-import { Ciel } from "./ai.js?v=20261225140657";
-import "./views/library.js?v=20261225140657";
-import "./views/decks.js?v=20261225140657";
-import "./views/lab.js?v=20261225140657";
-import "./views/rules.js?v=20261225140657";
-import "./views/unlocks.js?v=20261225140657";
-import "./views/history.js?v=20261225140657";
-import { openReport } from "./views/ask.js?v=20261225140657";
-import "./views/play.js?v=20261225140657";
+import { $, h, toast, openSheet, lsGet, lsSet, lsDel, busy, fmtDate } from "./util.js?v=20261225152957";
+import { applyPersona, isOwnerNow } from "./persona.js?v=20261225152957";
+import { LANGS, lang, setLang, startI18n } from "./i18n.js?v=20261225152957";
+import { AVATARS, MATS, SIGILS, SCENES, WINFX, gfxSetting, animSetting, buzzOn, foilSetting, oppUpright } from "./arena3d.js?v=20261225152957";
+import { myFigure, myMat, myScene, sceneOpen, sigilOpen, mySleeve, mySigil, myWinFx, unlocked, needFor } from "./achieve.js?v=20261225152957";
+import { Vault, startVault, botSleeveReady } from "./vault.js?v=20261225152957";
+import { tablePreview, pvHover, pvUnhover, pvPick, pvClose } from "./preview.js?v=20261225152957";
+import { vaultSection } from "./vaultui.js?v=20261225152957";
+import { notifySupported, notifyOn, notifyBlocked, setNotify } from "./notify.js?v=20261225152957";
+import { signIn, signOut, onUser, ensureProfile, watchMe, Me, Data, startData, setUserStatus, setMeta, myName, myAvatar, saveProfile } from "./fb.js?v=20261225152957";
+import { loadCards, CARDS, isBase, SkinCtx, setGameSkins } from "./cards.js?v=20261225152957";
+import { Sfx } from "./sfx.js?v=20261225152957";
+import { Music, MUSIC_STYLES } from "./music.js?v=20261225152957";
+import { Title } from "./title.js?v=20261225152957";
+import { Views, avatarEl } from "./ui.js?v=20261225152957";
+import { Ciel } from "./ai.js?v=20261225152957";
+import "./views/library.js?v=20261225152957";
+import "./views/decks.js?v=20261225152957";
+import "./views/lab.js?v=20261225152957";
+import "./views/rules.js?v=20261225152957";
+import "./views/unlocks.js?v=20261225152957";
+import "./views/history.js?v=20261225152957";
+import { openReport } from "./views/ask.js?v=20261225152957";
+import "./views/play.js?v=20261225152957";
 
 startI18n(); // English / Japanese pages: start translating before anything is drawn
 const root = $("#view");
@@ -68,13 +69,13 @@ function ring() {
       Array.from({ length: 12 }, (_, k) => `<rect x="99" y="${100 - r - 2}" width="2" height="5" style="fill:var(--gold-hi);fill-opacity:.8" transform="rotate(${k * 30} 100 100)"/>`).join(""); return s; };
   return h("div", { class: "ring" }, mk("", 96, "2 4"), mk("r2", 92, "14 6"));
 }
-function gate(...kids) { root.replaceChildren(h("div", { class: "gate" }, h("div", { class: "stack", style: "align-items:center;gap:22px" }, ...kids))); }
+const waiting = (text) => { if (Title.on) Title.say(text); else gate(busy(text)); }; // the title screen shows its own progress line
+function gate(...kids) { Title.close(true); root.replaceChildren(h("div", { class: "gate" }, h("div", { class: "stack", style: "align-items:center;gap:22px" }, ...kids))); }
 function loginScreen(err) {
   $("#nav").hidden = true; $("#me").replaceChildren();
-  gate(h("div", { class: "ring" }, ...ring().children, h("div", { class: "stack", style: "align-items:center;gap:6px;position:relative" }, h("span", { class: "eyebrow" }, "Battle of Talingchan"), h("b", { class: "big" }, "ARENA"), h("span", { class: "small muted" }, "สนามซ้อมส่วนตัว"))),
-    h("button", { class: "btn gold lg", onclick: async (e) => { e.currentTarget.disabled = true; try { await signIn(); } catch (er) { loginScreen(er.code === "auth/popup-closed-by-user" ? "" : "เข้าสู่ระบบไม่สำเร็จ: " + (er.code || er.message)); } } }, "เข้าสู่ระบบด้วย Google"),
-    err ? h("div", { class: "small", style: "color:var(--bad)" }, err) : null,
-    h("div", { class: "tiny muted", style: "max-width:420px" }, "เว็บส่วนตัวสำหรับซ้อมเล่นกับเพื่อน ไม่มีการซื้อขายหรือเติมเงินใดๆ ข้อมูลและภาพการ์ดโหลดจากเว็บทางการ bottcg.com ลิขสิทธิ์เป็นของเจ้าของเกม"));
+  root.replaceChildren();
+  Title.login(async (e) => { e.currentTarget.disabled = true; try { await signIn(); } catch (er) { loginScreen(er.code === "auth/popup-closed-by-user" ? "" : "เข้าสู่ระบบไม่สำเร็จ: " + (er.code || er.message)); } }, err,
+    "เว็บส่วนตัวสำหรับซ้อมเล่นกับเพื่อน ไม่มีการซื้อขายหรือเติมเงินใดๆ ข้อมูลและภาพการ์ดโหลดจากเว็บทางการ bottcg.com ลิขสิทธิ์เป็นของเจ้าของเกม");
 }
 function pendingScreen() {
   $("#nav").hidden = true; meArea();
@@ -264,12 +265,13 @@ addEventListener("focus", () => checkUpdate(false));
 
 // ---------- boot ----------
 let meUnsub = null, booted = false;
-gate(busy("กำลังเปิดสนาม…"));
+if (Title.wanted()) Title.open();
+waiting("กำลังเปิดสนาม…");
 onUser(async (user) => {
   if (meUnsub) { meUnsub(); meUnsub = null; }
   cardsReady = false; booted = false;
   if (!user) return loginScreen();
-  gate(busy("กำลังตรวจสิทธิ์…"));
+  waiting("กำลังตรวจสิทธิ์…");
   let prof;
   try { prof = await ensureProfile(user); } catch (e) { console.error(e); return gate(h("div", null, "เชื่อมต่อฐานข้อมูลไม่ได้"), h("div", { class: "small muted" }, e.message), h("div", { class: "row", style: "gap:8px;justify-content:center" }, h("button", { class: "btn gold", onclick: () => location.reload() }, "ลองใหม่"), h("button", { class: "btn", onclick: () => signOut() }, "ออกจากระบบ"))); }
   meUnsub = watchMe(async (p) => {
@@ -278,14 +280,14 @@ onUser(async (user) => {
     if (p.status !== "approved") { booted = false; cardsReady = false; return p.status === "blocked" ? gate(h("h2", null, "บัญชีนี้ถูกระงับ"), h("button", { class: "btn", onclick: () => signOut() }, "ออกจากระบบ")) : pendingScreen(); }
     if (booted) { meArea(); return; } booted = true;
     startData(); startVault(); meArea(); $("#nav").hidden = false;
-    gate(busy("กำลังโหลดการ์ดจากเว็บทางการ…"));
+    waiting("กำลังโหลดการ์ดจากเว็บทางการ…");
     try { await loadCards(); }
     catch (e) {
       // the meta doc may not have arrived yet; retry once with the default file
       try { await new Promise((r) => setTimeout(r, 800)); await loadCards(); }
       catch (e2) { return gate(h("h2", null, "โหลดข้อมูลการ์ดไม่สำเร็จ"), h("div", { class: "muted small", style: "max-width:460px" }, "เว็บทางการอาจเปลี่ยนชื่อไฟล์ข้อมูล เจ้าของสนามวางลิงก์ใหม่ได้ที่เมนูตั้งค่า"), h("div", { class: "row" }, h("button", { class: "btn gold", onclick: () => location.reload() }, "ลองใหม่"), h("button", { class: "btn", onclick: settings }, "ตั้งค่า"))); }
     }
-    cardsReady = true; route();
+    Title.ready(() => { cardsReady = true; route(); });
   });
   if (prof && prof.status !== "approved") pendingScreen();
 });

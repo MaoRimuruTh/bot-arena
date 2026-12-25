@@ -1344,3 +1344,29 @@ html.lang-ja{--f-display:"Chakra Petch","Noto Sans JP","IBM Plex Sans Thai",syst
 .ownhero h2{margin:0;font-size:1.3rem;line-height:1.35;color:#fff;text-wrap:balance}
 .ownhero .eyebrow{color:#7fe3f5}
 @media (max-width:560px){.ownhero{padding:10px}.ownhero .slits{height:auto;width:100%}}
+/* ---------- title screen (js/title.js) ---------- */
+html.titled{overflow:hidden}
+.title{position:fixed;inset:0;z-index:950;background:linear-gradient(180deg,#26406a,#c99a63 74%,#2c3a40 78%,#14202a);overflow:hidden;color:#fff;user-select:none;-webkit-user-select:none;transition:opacity .7s ease,transform .75s cubic-bezier(.4,0,.6,1)}
+.title.out{opacity:0;transform:scale(1.06);pointer-events:none}
+.tt-pic,.tt-cv,.tt-shade{position:absolute;inset:0;width:100%;height:100%}
+.tt-pic{background-size:cover}
+.tt-cv{opacity:0;transition:opacity .5s} .tt-cv.on{opacity:1} .tt-cv[hidden]{display:none}
+.tt-shade{pointer-events:none;background:linear-gradient(0deg,rgba(4,8,14,.72),transparent 30%)}
+.tt-logo{position:absolute;left:2vw;top:8.5vh;width:min(41vw,96vh);margin:0;line-height:0;filter:drop-shadow(0 8px 26px rgba(0,0,0,.5));animation:ttLogo 1.8s cubic-bezier(.16,.8,.3,1) .25s both}
+.tt-logo img{width:100%;height:auto}
+.tt-logo::after{content:"";position:absolute;inset:0;-webkit-mask:url(../assets/title/logo.webp) 0 0/100% 100%;mask:url(../assets/title/logo.webp) 0 0/100% 100%;background:linear-gradient(105deg,transparent 42%,rgba(255,240,205,.85) 50%,transparent 58%) 130% 0/260% 100% no-repeat;animation:ttShine 7s ease-in-out 1.8s infinite}
+@keyframes ttLogo{from{opacity:0;transform:scale(1.12);filter:drop-shadow(0 8px 26px rgba(0,0,0,.5)) blur(9px)}}
+@keyframes ttShine{0%{background-position:130% 0}32%,100%{background-position:-60% 0}}
+.tt-act{position:absolute;left:0;right:0;bottom:max(4.2vh,calc(env(safe-area-inset-bottom,0px) + 14px));padding:0 max(20px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;text-shadow:0 1px 10px rgba(0,0,0,.85);animation:ttUp .9s ease-out .9s both}
+@keyframes ttUp{from{opacity:0;transform:translateY(12px)}}
+.tt-go{all:unset;box-sizing:border-box;cursor:pointer;padding:14px 26px;font:600 clamp(1.05rem,1.5vw,1.4rem) var(--f-display);color:#fff4d6;animation:ttPulse 2.6s ease-in-out infinite}
+.tt-go:focus-visible{outline:1px solid rgba(255,226,160,.55);outline-offset:0;border-radius:10px}
+@keyframes ttPulse{50%{opacity:.42}}
+.tt-load{display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0;color:#f6e7c6;font-size:.95rem}
+.tt-load i{display:block;width:min(260px,60vw);height:2px;background:linear-gradient(90deg,transparent,#ffd98a,transparent) 0 0/40% 100% no-repeat,rgba(255,235,190,.22);animation:ttBar 1.5s ease-in-out infinite}
+@keyframes ttBar{from{background-position:-60% 0,0 0}to{background-position:160% 0,0 0}}
+.tt-note{margin:0;max-width:560px;font-size:.78rem;line-height:1.55;color:rgba(255,246,228,.86)} .tt-err{color:#ffc1b8;font-size:.9rem}
+@media (max-aspect-ratio:95/100){.tt-logo{left:4vw;top:auto;bottom:calc(max(4.2vh,env(safe-area-inset-bottom,0px) + 14px) + 132px);width:min(92vw,62vh);transform-origin:50% 60%}.tt-shade{background:linear-gradient(0deg,rgba(4,8,14,.85),transparent 42%)}}
+@media (max-aspect-ratio:95/100) and (min-width:600px){.tt-logo{left:0;right:0;margin:0 auto;bottom:calc(max(4.2vh,env(safe-area-inset-bottom,0px) + 14px) + 118px)}}
+@media (max-height:480px) and (min-aspect-ratio:95/100){.tt-logo{top:5vh;width:40vw}.tt-act{gap:6px;bottom:max(8px,env(safe-area-inset-bottom,0px))}.tt-go,.tt-load{padding:6px 20px}.tt-note{font-size:.7rem;max-width:80vw}}
+@media (prefers-reduced-motion:reduce){.tt-logo,.tt-act,.tt-go,.tt-logo::after{animation:none}.tt-logo::after{display:none}}
