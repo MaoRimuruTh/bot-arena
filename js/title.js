@@ -1,13 +1,15 @@
 // The title screen: a painted-by-code landscape (tools/title renders it) that breathes in WebGL.
 // Two pictures take turns, one per visit: a winged black dragon and a long red-gold one. Each has a wide and a
 // tall version and a grey atlas of six maps (depth, water, glow / head, wings, boat) that tells the shader what moves.
-import { h, lsGet, lsSet } from "./util.js?v=20261225160648";
-import { Sfx } from "./sfx.js?v=20261225160648";
+import { h, lsGet, lsSet } from "./util.js?v=20261225180128";
+import { Sfx } from "./sfx.js?v=20261225180128";
 
 const ART = ["wing", "long"], REV = "?v=2"; // REV: raise it when a picture is drawn again (the service worker keeps the old one otherwise)
 // where the eye goes, for cropping (x, y from the top left) and where the water starts, per picture
 const VIEW = { w: { fx: 0.6, fy: 0.42 }, p: { fx: 0.1, fy: 0.3 } };
 const HORIZON = { "wing-w": 0.741, "long-w": 0.741, "wing-p": 0.6, "long-p": 0.605 };
+// the open mouth of each dragon: x, y in the picture and how steeply it points down
+const MOUTH = { "wing-w": [0.520, 0.150, 0.35], "long-w": [0.580, 0.300, 0.45], "wing-p": [0.190, 0.172, 0.35], "long-p": [0.290, 0.268, 0.45] };
 let el = null, box = null, stopGl = null, onStart = null, entered = false;
 
 export const Title = {
@@ -46,7 +48,7 @@ function begin() { const s = onStart; if (!s || !el) return; onStart = null; try
 
 const VS = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
 const FS = `precision highp float;
-uniform sampler2D A,M;uniform vec2 R,S,F,C;uniform float T,Z,I,H;
+uniform sampler2D A,M;uniform vec2 R,S,F,C;uniform float T,Z,I,H;uniform vec4 B;
 float h2(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n2(p);p=p*2.03+17.1;a*=.5;}return s;}
@@ -54,12 +56,11 @@ float m(vec2 u,float cx,float cy){u=clamp(u,vec2(.004),vec2(.996));return textur
 void main(){
  vec2 q=gl_FragCoord.xy/R;q.y=1.-q.y;                       // screen, from the top left
  vec2 u=F+(q-F)*S*Z;                                         // picture
- // depth parallax: near things slide more than far ones
- float d=m(u,0.,0.);vec2 v=u+C*(d-.30);d=m(v,0.,0.);v=u+C*(d-.30);d=m(v,0.,0.);
+ // the picture itself holds still: stretching it to fake a moving dragon looked like a photo being resized
+ vec2 v=u;float d=m(v,0.,0.);
  float sky=1.-smoothstep(.02,.07,d);
- // the dragon: the head sways, the wings lift, slowly
  float he=m(v,0.,1.),wi=m(v,1.,1.),bo=m(v,2.,1.);
- vec2 w=v;w-=he*vec2(sin(T*.52)*.0052,cos(T*.71)*.0042+.0016*sin(T*1.3));w-=wi*vec2(cos(T*.8)*.0022,sin(T*.8)*.0105);
+ vec2 w=v;
  w-=bo*vec2(sin(T*.6)*.0012,sin(T*1.05)*.0030);
  // water: long swells far away, quick ripples near
  float wa=m(v,1.,0.)*(1.-smoothstep(.05,.4,bo));float gl=0.;
@@ -73,6 +74,10 @@ void main(){
  c*=1.+gl*.55;
  // living light: eyes, throat, lantern, pearl
  float g=m(w,2.,0.);float fl=.72+.28*sin(T*2.1)+.22*(n2(vec2(T*5.,3.))-.5)*2.;c+=vec3(1.,.46,.13)*g*(.25+.75*g)*.56*fl;
+ // breath: hot haze rolling out of the open mouth, in and out with the glow in the throat
+ float asp=B.w;vec2 bd=normalize(vec2(-1.,B.z)),bp=vec2((v.x-B.x)*asp,v.y-B.y);float s1=dot(bp,bd),n1=dot(bp,vec2(-bd.y,bd.x));
+ float br=.5+.5*sin(T*.9);if(s1>-.01&&s1<.42){float wd=.014+s1*.30,up=n1-s1*s1*.55*sign(bd.x);vec2 bq=vec2(s1*9.-T*.75,up*15./(1.+s1*4.)+T*.05);float de=fb(bq)*fb(bq*2.1+7.);
+  de*=exp(-up*up/(wd*wd))*smoothstep(-.01,.03,s1)*(1.-smoothstep(.08,.40,s1))*(.35+.65*br);vec3 hot=mix(vec3(1.,.50,.14),vec3(.86,.80,.76),smoothstep(.0,.13,s1));c=mix(c,hot,clamp(de*3.8,0.,.66));}
  // mist lying on the water
  float y=(v.y-H);float band=exp(-y*y*(y<0.?170.:900.));float mi=fb(vec2(v.x*4.6-T*.045,v.y*13.+T*.02))*fb(vec2(v.x*9.+T*.06,v.y*20.));
  c=mix(c,vec3(.98,.87,.74),clamp(band*mi*1.5*(1.-smoothstep(.55,.9,d)),0.,.55));
@@ -97,7 +102,7 @@ function scene(name, cv, pic) {
     gl = cv.getContext("webgl", { alpha: false, antialias: false, depth: false, powerPreference: "low-power" }); if (!gl) return fail();
     const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || "shader"); return s; };
     try { const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("link"); gl.useProgram(p);
-      U = {}; for (const n of ["A", "M", "R", "S", "F", "C", "T", "Z", "I", "H"]) U[n] = gl.getUniformLocation(p, n); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(p, "p"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+      U = {}; for (const n of ["A", "M", "R", "S", "F", "C", "T", "Z", "I", "H", "B"]) U[n] = gl.getUniformLocation(p, n); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(p, "p"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     } catch (e) { console.warn("title", e); return fail(); }
     gl.uniform1i(U.A, 0); gl.uniform1i(U.M, 1); ta = gl.createTexture(); tm = gl.createTexture(); use();
   }
@@ -108,9 +113,9 @@ function scene(name, cv, pic) {
     const dpr = Math.min(devicePixelRatio || 1, 1.75) * scale, W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const t = (now - t0) / 1000, k = key, ar = innerWidth / innerHeight, ia = size[0] / size[1], v = VIEW[k];
     const S = ar > ia ? [1, ia / ar] : [ar / ia, 1]; cx += (px - cx) * 0.04; cy += (py - cy) * 0.04;
-    const e = 1 - Math.pow(1 - Math.min(1, t / 5), 3), amp = k === "p" ? 0.020 : 0.015;
+    const amp = k === "p" ? 0.020 : 0.015;
     gl.viewport(0, 0, W, H); gl.uniform2f(U.R, W, H); gl.uniform2f(U.S, S[0], S[1]); gl.uniform2f(U.F, v.fx, v.fy); gl.uniform1f(U.H, HORIZON[name + "-" + k]);
-    gl.uniform2f(U.C, (cx + 0.55 * Math.sin(t * 0.19)) * amp, (cy * 0.6 + 0.3 * Math.sin(t * 0.27)) * amp); gl.uniform1f(U.T, t + 40); gl.uniform1f(U.Z, 0.975 - 0.05 * (1 - e)); gl.uniform1f(U.I, Math.min(1, 0.15 + t / 1.4));
+    const mo = MOUTH[name + "-" + k]; gl.uniform4f(U.B, mo[0], mo[1], mo[2], ia); gl.uniform2f(U.C, cx * amp, cy * 0.6 * amp); gl.uniform1f(U.T, t + 40); gl.uniform1f(U.Z, 0.985); gl.uniform1f(U.I, Math.min(1, 0.15 + t / 1.4));
     gl.drawArrays(gl.TRIANGLES, 0, 3); if (seen === 1) cv.classList.add("on");
   }
   const move = (e) => { px = (e.clientX / innerWidth - 0.5) * 1.6; py = (e.clientY / innerHeight - 0.5) * 1.6; }, fit = () => { if (gl && U) use(); else paint(); };

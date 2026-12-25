@@ -1,11 +1,11 @@
 // Bot heuristics + optional Ciel (Claude API with the player's own key, kept only in this browser).
-import { E, legalMoves, PHASE_TH, ZONE_TH, modBonus, scriptOf } from "./engine.js?v=20261225160648";
-import { plain } from "./persona.js?v=20261225160648";
-import { autoEffect, resolveEffect } from "./effects.js?v=20261225160648";
-import { CARDS, card, isBase, TYPE_TH, SUB_TH, COLORS, cardLine, limitOf, deckEntries, deckStats } from "./cards.js?v=20261225160648";
-import { modPowerFor } from "./auras.js?v=20261225160648";
-import { Data } from "./fb.js?v=20261225160648";
-import { lsGet, clone } from "./util.js?v=20261225160648";
+import { E, legalMoves, PHASE_TH, ZONE_TH, modBonus, scriptOf } from "./engine.js?v=20261225180128";
+import { plain } from "./persona.js?v=20261225180128";
+import { autoEffect, resolveEffect } from "./effects.js?v=20261225180128";
+import { CARDS, card, isBase, TYPE_TH, SUB_TH, COLORS, cardLine, limitOf, deckEntries, deckStats } from "./cards.js?v=20261225180128";
+import { modPowerFor } from "./auras.js?v=20261225180128";
+import { Data } from "./fb.js?v=20261225180128";
+import { lsGet, clone } from "./util.js?v=20261225180128";
 
 export const Ciel = {
   key: () => lsGet("bot.apiKey", ""),
