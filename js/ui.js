@@ -1,10 +1,10 @@
-import { h, openSheet, holo, toast, fmtDate } from "./util.js?v=20261125131048";
-import { fxText, kwGloss } from "./fxtext.js?v=20261125131048";
-import { CARDS, card, baseId, isBase, TYPE_TH, SUB_TH, colorOf, setName, artImg, ownedOf, variantsOf, favKey, isFav, isSpecialArt, priceOf, setCode } from "./cards.js?v=20261125131048";
-import { Data, saveOwned, saveSkins, saveFavs, savePrices } from "./fb.js?v=20261125131048";
-import { Ciel, cielAceCheck, aiErr } from "./ai.js?v=20261125131048";
-import { loadFaq, faqFor } from "./faq.js?v=20261125131048";
-import { CARD_SOURCE } from "./config.js?v=20261125131048";
+import { h, openSheet, holo, toast, fmtDate } from "./util.js?v=20261225094924";
+import { fxText, kwGloss } from "./fxtext.js?v=20261225094924";
+import { CARDS, card, baseId, isBase, TYPE_TH, SUB_TH, colorOf, setName, artImg, ownedOf, variantsOf, favKey, isFav, isSpecialArt, priceOf, setCode } from "./cards.js?v=20261225094924";
+import { Data, saveOwned, saveSkins, saveFavs, savePrices } from "./fb.js?v=20261225094924";
+import { Ciel, cielAceCheck, aiErr } from "./ai.js?v=20261225094924";
+import { loadFaq, faqFor } from "./faq.js?v=20261225094924";
+import { CARD_SOURCE } from "./config.js?v=20261225094924";
 
 // opts.seat: in a game, the card's owner (their skin shows) · opts.info: a way to read the card first (right-click or hold
 // it, or the magnifier in its corner) without choosing it

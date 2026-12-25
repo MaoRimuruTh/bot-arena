@@ -1,6 +1,6 @@
-import { CARD_SOURCE } from "./config.js?v=20261125131048";
-import { h } from "./util.js?v=20261125131048";
-import { Data } from "./fb.js?v=20261125131048";
+import { CARD_SOURCE } from "./config.js?v=20261225094924";
+import { h } from "./util.js?v=20261225094924";
+import { Data } from "./fb.js?v=20261225094924";
 
 export let CARDS = [];
 export const TYPE_TH = { A: "Avatar", M: "Magic", C: "Construct", L: "LIFE", T: "Token" };
@@ -61,7 +61,7 @@ const DATA_FIX = { "SD05-014": { st: "L" }, "SD05-020": { st: "R" }, "CC02-061":
   "BT04-010": { pw: 7 }, "FPRO-007": { pw: 7 }, "BT04-019": { c: 5, pw: 6 }, "BT04-020": { pw: 4 }, "PRMO-137": { pw: 4 }, "ODY1-007": { pw: 3 },
   "BT04-005": { c: 5, g: 0 }, "BT04-007": { c: 6 }, "BT04-013": { c: 2 }, "BT04-029": { c: 4 }, "BT04-033": { c: 3 }, "BT04-034": { c: 2, g: 1 }, "BT06-035": { c: 4, g: 3 },
   "SD07-006": { g: 0 }, "PRMO-102": { g: 0 }, "BT03-033": { g: 3 }, "BT11-049": { g: 2 }, "ODY1-010": { g: 2 }, "BT04-030": { g: 3 }, "BT09-022": { g: 2 },
-  "BT02-041": { g: 4 }, "PRMO-010": { g: 4 }, "BT10-065": { g: 1 }, "KD02-014": { g: 2 } };
+  "BT02-041": { g: 4 }, "PRMO-010": { g: 4 }, "BT10-065": { g: 1 }, "KD02-014": { g: 2 }, "BT06-055": { st: "D" } };
 
 // ---------- names, Symbols and colours a card counts as ----------
 // "#Avatar ใบนี้ถือว่ามีชื่อ "รถถัง"" · "#การ์ดใบนี้นับเป็นชื่อ บึงทมิฬ" · "#Avatar ใบนี้ นับว่าเป็น {Symbol สัตว์} ด้วย" ·
@@ -101,14 +101,20 @@ export const nameHas = (text, q) => { const k = normName(q); let t = String(text
 export const normName = (t) => sp1(t).replace(/บีมมิ/g, "มีมมิ").replace(/อาวุร/g, "อาวุธ").replace(/ไม้ท์เกรน/g, "ไมเกรน").replace(/นิรบาล/g, "นิรยบาล").replace(/ซักอย่าง/g, "สักอย่าง").replace(/โพลิกอน/g, "โพลีกอน");
 
 function transform(raw) {
+  // decks, games and puzzles keep a card by its place in this list, so newer sets are read after everything older
+  { const late = CARD_SOURCE.addedLater || [], at = (c) => late.indexOf(String(c.print).split("-")[0]); raw = [...raw.filter((c) => at(c) < 0), ...late.flatMap((_, k) => raw.filter((c) => at(c) === k))]; }
   // same card = same name and type, and either the same print code or the same text once spacing,
   // line breaks and slashes are ignored (special-art reprints often re-wrap the text)
   const norm = (t) => String(t || "").replace(/[\s\/|]+/g, "").replace(/[“”]/g, '"');
   const groups = new Map(); const byPrint = new Map(); const out = [];
   // a print whose data text is wrong takes the text of the printing it really is (the card picture is the truth):
   // KD04-010 ลูกคนรวย is printed with BT04-008's text, but the data carries คนรวย's
-  { const TEXT_OF = { "KD04-010": "BT04-008" }; const src = (pr) => raw.find((y) => y.print === pr && y.mainEffect);
+  // The CC03 reprints below word the same ability a little differently (each pair read side by side): one card with the older printing.
+  { const TEXT_OF = { "KD04-010": "BT04-008",
+      "CC03-025": "BT05-004", "CC03-027": "BT08-006", "CC03-028": "BT06-014", "CC03-029": "BT05-013", "CC03-030": "BT06-018", "CC03-032": "BT06-024", "CC03-034": "BT07-029", "CC03-035": "BT07-030", "CC03-038": "BT07-041", "CC03-051": "SD08-013", "CC03-053": "BT09-057", "CC03-054": "BT05-054", "CC03-055": "BT07-051", "CC03-056": "BT06-048", "CC03-057": "BT06-052", "CC03-059": "BT05-066" }; const src = (pr) => raw.find((y) => y.print === pr && y.mainEffect);
     raw.forEach((c) => { const pr = TEXT_OF[c.print], y = pr && src(pr); if (y && y.name === c.name) c.mainEffect = y.mainEffect; }); }
+  // PRMO-117 is ฉัพพยา with a guest's picture ("นาค ลิน" above the card's own name): still the same card
+  { const NAME_OF = { "PRMO-117": "ฉัพพยา นาคเกล็ดรุ้ง" }; raw.forEach((c) => { if (NAME_OF[c.print]) c.name = NAME_OF[c.print]; }); }
   raw.forEach((c, i) => { const k = c.name + "|" + c.type + "|" + norm(c.mainEffect); const kp = c.name + "|" + c.type + "|" + c.print;
     const g = groups.has(k) ? groups.get(k) : byPrint.has(kp) ? byPrint.get(kp) : i; if (!groups.has(k)) groups.set(k, g); if (!byPrint.has(kp)) byPrint.set(kp, g); raw[i]._g = g; });
   // a reprint whose text is missing from the data (KD03-010 วูตาตู) belongs with the printing that has the same name, type,
@@ -271,7 +277,14 @@ const BANLISTS = [{ name: "การ์ดบาป ส.ค. 2569", from: "2026-
   ban: ["ครูแกง สอนเลข", "ไสยเวท ย้อนกลับ", "ช็อตกัน นัยนาวุธ", "ขวานเงิน", "ล้มโต๊ะ"],
   max: { 1: ["ริกกี้ นักปลอมแปลง", "เจ้ากล้าดียังไง", "กฎร้าน", "แอสการ์ดคือสถานที่ไม่ใช่ผู้คน", "SD Plaza สายเหนือเก่า", "นายนิรยบาล ตัวใหญ่พิเศษ", "น้ำซุปชาบู", "มนุษย์ดัดแปลง", "พญายักษ์ ทศกัณฑ์", "ลุ้นเยี่ยวเหนียว", "ไม้เกาหลัง", "Micro Plaza สะพานพลาสติก"],
     2: ["ชายจากอนาคต", "ความเจริญ", "ลูกแม่ศรีนวล", "การสละชีพของเทพธิดา", "แมลงปอมีพิษ", "ไอ นีด เมดิก", "กุมภกรรณ ทดน้ำ", "เพื่อชาติ", "อีช่า - สาวน้อยคนเก่ง", "เลือกมันสำหรับพวก จน !!!", "เจค นักฆ่ามือเก๋า", "งี่เง่า และ งอแง", "โคลัมบัส นักท่องเรือ", "อาเธอร์ ราชาแห่งอัศวินโต๊ะกลม", "อุบัติเหตุ!!!", "พระนารายณ์ เทพผู้พิทักษ์", "ไปเลยมอนตี้", "พี่หน่วง พิธีกรผมสวย", "มยุราซัง ไอดอลยุค 80"] },
-  pairs: [["เจ้ากล้าดียังไง", "ริกกี้ นักปลอมแปลง"], ["พี่หน่วง พิธีกรผมสวย", "เลือกมันสำหรับพวก จน !!!"], ["จอมเวทย์ กาลู", "โคกอีสานนูน"], ["หมู่บ้านเห็ด", "คาถา เสกควายเข้าท้อง"]] }];
+  pairs: [["เจ้ากล้าดียังไง", "ริกกี้ นักปลอมแปลง"], ["พี่หน่วง พิธีกรผมสวย", "เลือกมันสำหรับพวก จน !!!"], ["จอมเวทย์ กาลู", "โคกอีสานนูน"], ["หมู่บ้านเห็ด", "คาถา เสกควายเข้าท้อง"]] },
+  // bottcg.com/rule and bottcg.com/news/1-2569 (the picture is the whole list: it also has มณโฑ, and no longer has แมลงปอมีพิษ,
+  // มยุราซัง, พี่หน่วง พิธีกรผมสวย as a single card, or the pair กาลู + โคกอีสานนูน)
+  { name: "การ์ดบาป ธ.ค. 2569", from: "2026-12-01", pick: true,
+  ban: ["ครูแกง สอนเลข", "ไสยเวท ย้อนกลับ", "ช็อตกัน นัยนาวุธ", "ขวานเงิน", "ล้มโต๊ะ"],
+  max: { 1: ["ริกกี้ นักปลอมแปลง", "เจ้ากล้าดียังไง", "กฎร้าน", "แอสการ์ดคือสถานที่ไม่ใช่ผู้คน", "SD Plaza สายเหนือเก่า", "นายนิรยบาล ตัวใหญ่พิเศษ", "น้ำซุปชาบู", "พญายักษ์ ทศกัณฑ์", "ลุ้นเยี่ยวเหนียว", "ไม้เกาหลัง", "Micro Plaza สะพานพลาสติก", "งี่เง่า และ งอแง"],
+    2: ["ชายจากอนาคต", "ความเจริญ", "ลูกแม่ศรีนวล", "การสละชีพของเทพธิดา", "ไอ นีด เมดิก", "กุมภกรรณ ทดน้ำ", "เพื่อชาติ", "อีช่า - สาวน้อยคนเก่ง", "เลือกมันสำหรับพวก จน !!!", "เจค นักฆ่ามือเก๋า", "โคลัมบัส นักท่องเรือ", "อาเธอร์ ราชาแห่งอัศวินโต๊ะกลม", "อุบัติเหตุ!!!", "พระนารายณ์ เทพผู้พิทักษ์", "ไปเลยมอนตี้", "ศาสตราจารย์วานร", "นินจาไร้นาม", "มณโฑ ราชินีเหล่ายักษ์", "เซอร์นัท ดาบแห่งแสงอรุณ", "มนุษย์ดัดแปลง"] },
+  pairs: [["เจ้ากล้าดียังไง", "ริกกี้ นักปลอมแปลง"], ["พี่หน่วง พิธีกรผมสวย", "เลือกมันสำหรับพวก จน !!!"], ["หมู่บ้านเห็ด", "คาถา เสกควายเข้าท้อง"]] }];
 const nn = (t) => String(t || "").replace(/\s+/g, " ").trim().replace(/ทศกัณ[ฑท]์/g, "ทศกัณฐ์"); // a spelling-only reprint is the same card (พญายักษ์ ทศกัณฑ์ BT04-028 = ทศกัณฐ์ CC02-039 / FPRO-006), as limitKey treats it
 export const banKey = (t) => nn(t); /* HB2-2: the ban list's own name match (spacing, spellings), for the deck builder */
 export function banlist(now = new Date()) { const day = new Date(now.getTime() + 7 * 3600e3).toISOString().slice(0, 10); return BANLISTS.filter((b) => b.from <= day).sort((a, b) => (a.from < b.from ? 1 : -1))[0] || null; }
@@ -296,6 +309,7 @@ export function banIssues(d, B = banlist()) {
   if (k("เมียพระอิศวร") && !av.filter((c) => nn(c.n) !== "เมียพระอิศวร").every((c) => nn(c.sy) === "เทพ" || /เทพ/.test(c.x || ""))) out.push("มี เมียพระอิศวร แล้ว Avatar ทุกใบต้องเป็น Symbol เทพ หรือมี เทพ ใน Text Box");
   if (k("ดาบศักดิ์สิทธิ์ เอกซ์คาลิเบอร์") && !av.every((c) => /อัศวินโต๊ะกลม/.test(c.n) || !c.x || /อัศวินโต๊ะกลม/.test(c.x))) out.push("มี ดาบศักดิ์สิทธิ์ เอกซ์คาลิเบอร์ แล้ว Avatar ทุกใบต้องชื่อหรือมี \"อัศวินโต๊ะกลม\" ใน Text Box");
   if (k("สัญญาเลือด") && only && nn(only.c.sy) !== "นรก") out.push("มี สัญญาเลือด แล้ว Only #1 ต้องเป็นการ์ด Symbol นรก");
+  if (B.pick && k("อีสานสลิงเกอร์ ปิ๊ก") && !av.every((c) => /อีสานสลิงเกอร์/.test(c.n) || /อีสานสลิงเกอร์/.test(c.x || ""))) out.push("มี อีสานสลิงเกอร์ ปิ๊ก แล้ว Avatar ทุกใบต้องมี \"อีสานสลิงเกอร์\" ในชื่อหรือ Text Box");
   return [...new Set(out)]; // a name listed twice (two spellings in the official list) is reported once
 }
 
@@ -314,7 +328,8 @@ export function validateDeck(d) {
   const byName = {};
   for (const e of ents) { const k = limitKey(e.c); byName[k] = byName[k] || { n: 0, lim: limitOf(e.c) }; byName[k].n += e.n; byName[k].lim = Math.max(byName[k].lim, limitOf(e.c)); }
   // FAQ วิหารเจ้าสมุทร: a card whose "#" rule makes it count as another card's name shares that card's copy limit ("ใส่รวมกันได้เพียง 4 ใบ")
-  for (const e of ents) for (const a of (e.c.al && e.c.al.an) || []) { const k = Object.keys(byName).find((n) => n !== limitKey(e.c) && nn(n) === nn(a)); if (k) { byName[k].n += e.n; byName[k].lim = Math.min(byName[k].lim, limitOf(e.c)); } }
+  // An official box is allowed as sold: KD01 itself holds พระนารายณ์ 4 and นางอัปสร 4 (d.box is set only by js/boxdecks.js)
+  if (!d.box) for (const e of ents) for (const a of (e.c.al && e.c.al.an) || []) { const k = Object.keys(byName).find((n) => n !== limitKey(e.c) && nn(n) === nn(a)); if (k) { byName[k].n += e.n; byName[k].lim = Math.min(byName[k].lim, limitOf(e.c)); } }
   const over = Object.entries(byName).filter(([, v]) => v.n > v.lim);
   out.push({ ok: !over.length, msg: over.length ? "เกินจำนวนต่อชื่อ: " + over.map(([k, v]) => `${k} ${v.n}/${v.lim}`).join(", ") : "ชื่อเดียวกันไม่เกินจำนวนที่กำหนด" });
   const o1 = new Set(ents.filter((e) => e.c.o1).map((e) => limitKey(e.c))).size; // one Only #1 card (name); its copies are capped by the per-name limit above
