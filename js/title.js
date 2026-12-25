@@ -1,10 +1,10 @@
 // The title screen: a painted-by-code landscape (tools/title renders it) that breathes in WebGL.
 // Two pictures take turns, one per visit: a winged black dragon and a long red-gold one. Each has a wide and a
 // tall version and a grey atlas of six maps (depth, water, glow / head, wings, boat) that tells the shader what moves.
-import { h, lsGet, lsSet } from "./util.js?v=20261225152957";
-import { Sfx } from "./sfx.js?v=20261225152957";
+import { h, lsGet, lsSet } from "./util.js?v=20261225160648";
+import { Sfx } from "./sfx.js?v=20261225160648";
 
-const ART = ["wing", "long"], REV = "?v=1"; // REV: raise it when a picture is drawn again (the service worker keeps the old one otherwise)
+const ART = ["wing", "long"], REV = "?v=2"; // REV: raise it when a picture is drawn again (the service worker keeps the old one otherwise)
 // where the eye goes, for cropping (x, y from the top left) and where the water starts, per picture
 const VIEW = { w: { fx: 0.6, fy: 0.42 }, p: { fx: 0.1, fy: 0.3 } };
 const HORIZON = { "wing-w": 0.741, "long-w": 0.741, "wing-p": 0.6, "long-p": 0.605 };

@@ -79,8 +79,8 @@ static H head(V w,int det){H h={1e9f,1,0,0};V o=sub(w,HP);float far=len(o)-HZ*(M
   float mn_=1e9f,mt=0;if(p.x>.30f)mn_=p.x+.02f;else for(int i=0;i<15;i++){float k=i/14.f,an=mixf(1.45f,-1.75f,k),L=(1.05f-.42f*k)*(i%2?.62f:1.f)*(.72f+.55f*hs(i,2,2));float zb=.055f+.140f*sinf(3.14f*cl(k*.9f+.05f,0,1)),yb=.03f+.165f*sinf(an);V q[8];for(int j=0;j<8;j++){float u=j/7.f;q[j]=v(-.16f-.05f*cosf(an)-L*u*(.97f-.1f*u),yb+sinf(an)*.42f*L*powf(u,.8f)*(1-.45f*u)+(.10f+.05f*hs(i,4,4))*sinf(u*(5.f+3.f*hs(i,6,1))+i*1.7f)*u,zb+(.36f*cosf(an*.7f)*u*(1-.35f*u)+.09f*sinf(u*6+i*2.1f)*u)*L);}float e=horn(p,q,7,.036f+.022f*hs(i,9,9),&t1);if(e<mn_){mn_=e;mt=t1;}}
   for(int i=0;i<3;i++){V q[5];float L=.34f-.05f*i;for(int j=0;j<5;j++){float u=j/4.f;q[j]=v(.27f-.085f*i-.55f*L*u,.115f+.022f*i+L*(.95f*u-.45f*u*u),.105f+.022f*i+.30f*L*u);}float e=horn(p,q,4,.027f,&t1);if(e<mn_){mn_=e;mt=t1;}}
   for(int i=0;i<6;i++){V q[6];float L=.40f+.20f*hs(i,5,5)-.05f*i;for(int j=0;j<6;j++){float u=j/5.f;q[j]=v(.66f-.11f*i-.55f*L*u*u,-.045f-L*u*(1-.25f*u),.020f+.018f*i+.028f*sinf(u*5+i)*u);}float e=horn(j,q,5,.024f,&t1);if(e<mn_){mn_=e;mt=t1;}}
-  if(det&&mn_<.05f)mn_+=.006f*(1-ss(.55f,.95f,mt))*sinf(p.y*150+p.z*110+3*fbm(mul(p,7),2));mn_-=.0008f*ss(.6f,1.f,mt);if(mn_<d){d=mn_;h.m=14;h.a=mt;}
-  {V q[12];for(int j=0;j<12;j++){float u=j/11.f;q[j]=v(.66f+.30f*sinf(u*2.2f)-.95f*u*u*1.15f,.02f-.10f*u-.62f*u*u*(1-.35f*u)+.07f*sinf(u*8.5f),.085f+.46f*u-.10f*u*u);}float e=horn(p,q,11,.0165f,&t1);if(e<d){d=e;h.m=14;h.a=.35f+.5f*t1;}}
+  if(det&&mn_<.05f)mn_+=.0055f*(1-ss(.25f,.75f,mt))*sinf(p.y*150+p.z*110+3*fbm(mul(p,7),2));mn_-=.0006f*ss(.6f,1.f,mt);if(mn_<d){d=mn_;h.m=14;h.a=mt;}
+  {V q[21];for(int j=0;j<21;j++){float u=j/20.f;q[j]=v(.66f+.30f*sinf(u*2.2f)-.95f*u*u*1.15f,.02f-.10f*u-.62f*u*u*(1-.35f*u)+.07f*sinf(u*8.5f),.085f+.46f*u-.10f*u*u);}float e=horn(p,q,20,.0165f,&t1);if(e<d){d=e;h.m=14;h.a=.35f+.5f*t1;}}
   float nb=smin(ell(p,v(.655f,.052f,0),v(.085f,.058f,.075f)),ell(p,v(.635f,.030f,.075f),v(.055f,.040f,.034f)),.03f);nb=mx(nb,-ell(p,v(.700f,.034f,.056f),v(.030f,.016f,.018f)));if(nb<d){d=nb;h.m=1;h.a=.6f;}
  }else{
  // crown: two great swept horns, two lesser, jaw blades
